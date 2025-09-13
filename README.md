@@ -16,7 +16,7 @@
 | Student Name | School Email | GitHub Username |
 |    :---:     |     :---:     |     :---:       |
 | Michael Thompson | mthompson17@sfsu.edu |  michaelt-04 |
-| member2      |               |                 |
+| Tejas Rajan  |trajan@sfsu.edu|TejasRajan98     |
 | member3      |               |                 |
 | member4      |               |                 |
 | member5      |               |                 |
