@@ -15,7 +15,7 @@
 
 | Student Name | School Email | GitHub Username |
 |    :---:     |     :---:     |     :---:       |
-| member1      |               |                 |
+| member1      | mthompson17@sfsu.edu |  michaelt-04 |
 | member2      |               |                 |
 | member3      |               |                 |
 | member4      |               |                 |
