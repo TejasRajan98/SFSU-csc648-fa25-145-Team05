@@ -17,7 +17,7 @@
 |    :---:     |     :---:     |     :---:       |
 | Michael Thompson | mthompson17@sfsu.edu |  michaelt-04 |
 | Tejas Rajan  |trajan@sfsu.edu|TejasRajan98     |
-| member3      |               |                 |
+| Grady Walworth | wwalworth@sfsu.edu | WalrusIII |
 | member4      |               |                 |
 | member5      |               |                 |
 | member6      |               |                 |
