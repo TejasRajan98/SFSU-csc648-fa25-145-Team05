@@ -18,7 +18,7 @@
 | Michael Thompson | mthompson17@sfsu.edu |  michaelt-04 |
 | Tejas Rajan  |trajan@sfsu.edu|TejasRajan98     |
 | Grady Walworth | wwalworth@sfsu.edu | WalrusIII |
-| member4      |               |                 |
+| Christopher Chan | cchan39@sfsu.edu | itzChrisChan |
 | member5      |               |                 |
 | member6      |               |                 |
 
