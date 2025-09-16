@@ -20,6 +20,6 @@
 | Grady Walworth | wwalworth@sfsu.edu | WalrusIII |
 | Christopher Chan | cchan39@sfsu.edu | itzChrisChan |
 | Pei Huan Chang |   pchang@sfsu.edu  |   hobbit200419   |
-| member6      |               |                 |
+| Kameron Jacob |   kjacob2@sfsu.edu  |    KameronJacob1   |
 
 ## NO code needs to be stored in the root of your repository. You may rename the application folder if you like to your team's application name. But all source code related to your team's application should be stored inside the application folder.
