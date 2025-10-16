@@ -26,7 +26,10 @@
     **SSH Access to Server:**  
     1. Use an SSH client (Terminal on Mac/Linux/PuTTY on Windows)<br>
     2. Type ```ssh professor@52.14.126.247```   
-    3. When prompted, enter the password: ```Popeyes_123```   
+    3. When prompted, enter the password: ```Popeyes_123```
+    4. To access the repository, you'll need to move up one directory, then move into the team5 directory: <br>
+       ```cd ../team5```
+       
     
 
     **Database Access (from the server):**   
@@ -38,6 +41,7 @@
 ## These values need to kept update to date throughout the semester. <br>
 ## <strong>Failure to do so will result it points be deducted from milestone submissions.</strong><br>
 ## You may store the most of the above in this README.md file. DO NOT Store the SSH key or any keys in this README.md file.
+
 
 
 
