@@ -28,6 +28,14 @@
       justify-content: space-between;
       align-items: center;
       padding: 0 2rem;
+      gap: 2rem;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      flex: 1;
     }
 
     .logo img {
@@ -117,14 +125,63 @@
       color: #666;
       font-size: 1.1rem;
     }
+
+    .nav-search-box {
+      display: flex;
+      gap: 0.5rem;
+      flex: 1;
+      max-width: 400px;
+    }
+
+    .nav-search-input {
+      flex: 1;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.9rem;
+      border: 2px solid #555;
+      border-radius: 4px;
+      outline: none;
+      background-color: #444;
+      color: white;
+      transition: border-color 0.3s;
+    }
+
+    .nav-search-input::placeholder {
+      color: #aaa;
+    }
+
+    .nav-search-input:focus {
+      border-color: #777;
+      background-color: #555;
+    }
+
+    .nav-search-button {
+      padding: 0.5rem 1rem;
+      font-size: 0.9rem;
+      background-color: #555;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .nav-search-button:hover {
+      background-color: #777;
+    }
   </style>
 </head>
 <body>
   <nav>
     <div class="nav-container">
-      <a href="../index.html" class="logo">
-        <img src="../public/nav_logo.png" alt="EduGator Logo">
-      </a>
+      <div class="nav-left">
+        <a href="../index.html" class="logo">
+          <img src="../public/nav_logo.png" alt="EduGator Logo">
+        </a>
+        <div class="nav-search-box">
+          <input type="text" class="nav-search-input" placeholder="Search for tutors...">
+          <button class="nav-search-button">Search</button>
+        </div>
+      </div>
       <ul class="nav-menu">
         <li class="nav-item">
           <a href="../index.html" class="nav-link">Home</a>
@@ -139,6 +196,9 @@
             <a href="/about/about-chris.html" class="dropdown-item">Chris Chan - Backend Lead</a>
             <a href="/about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
           </div>
+        </li>
+        <li class="nav-item">
+          <a href="../auth/login.html" class="nav-link">Login</a>
         </li>
       </ul>
     </div>
