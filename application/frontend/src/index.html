@@ -30,11 +30,10 @@
             padding: 0 2rem;
         }
 
-        .logo {
-            color: white;
-            font-size: 1.5rem;
-            font-weight: bold;
-            text-decoration: none;
+        .logo img {
+            height: 30px; 
+            width: auto;
+            display: block;
         }
 
         .nav-menu {
@@ -99,6 +98,14 @@
             text-align: center;
         }
 
+        .main-image {
+            max-width: 300px;
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
         h1 {
             color: #333;
             margin-bottom: 1rem;
@@ -113,7 +120,9 @@
 <body>
     <nav>
         <div class="nav-container">
-            <a href="index.html" class="logo">EduGator</a>
+            <a href="index.html" class="logo">
+                <img src="public/nav_logo.png" alt="EduGator Logo">
+            </a>
             <ul class="nav-menu">
                 <li class="nav-item">
                     <a href="index.html" class="nav-link">Home</a>
@@ -134,6 +143,7 @@
     </nav>
 
     <div class="main-content">
+        <img src="public/edugator_logo_egg.png" class="main-image">
         <h1>Welcome to Our Team</h1>
         <p>Hover over the "About" section in the navigation to learn more about our team members.</p>
     </div>
