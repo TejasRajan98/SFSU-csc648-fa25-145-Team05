@@ -1,16 +1,16 @@
+require('dotenv').config();
+
 const express = require('express');
 const path = require('path');
+const routes = require('./src/routes'); 
+
 const app = express();
-const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
-app.use(express.static(path.join(__dirname, '../../frontend/src')));
+app.use(express.static(path.join(__dirname, 'src', 'public')));
 
-app.get('/', (req, res) => {
-    res.send('Hello!');
-  });
+app.use('/', routes);
 
-app.listen(PORT, () => {
-  console.log(`Server running on port 3000`);
-});
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
