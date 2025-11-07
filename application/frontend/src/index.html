@@ -1,218 +1,163 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home - EduGator</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
-        }
-
-        nav {
-            background-color: #333;
-            padding: 1rem 0;
-        }
-
-        .nav-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0 2rem;
-            gap: 2rem;
-        }
-
-        .nav-left {
-            display: flex;
-            align-items: center;
-            gap: 2rem;
-            flex: 1;
-            min-height: 38px;
-        }
-
-        .logo img {
-            height: 30px; 
-            width: auto;
-            display: block;
-        }
-
-        .nav-menu {
-            list-style: none;
-            display: flex;
-            gap: 2rem;
-        }
-
-        .nav-item {
-            position: relative;
-        }
-
-        .nav-link {
-            color: white;
-            text-decoration: none;
-            padding: 0.5rem 1rem;
-            border-radius: 4px;
-            transition: background-color 0.3s;
-        }
-
-        .nav-link:hover {
-            background-color: #555;
-        }
-
-        .dropdown {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            background-color: #444;
-            min-width: 200px;
-            border-radius: 4px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            display: none;
-            z-index: 1000;
-        }
-
-        .nav-item:hover .dropdown {
-            display: block;
-        }
-
-        .dropdown-item {
-            display: block;
-            color: white;
-            text-decoration: none;
-            padding: 0.75rem 1rem;
-            border-bottom: 1px solid #555;
-            transition: background-color 0.3s;
-        }
-
-        .dropdown-item:hover {
-            background-color: #555;
-        }
-
-        .dropdown-item:last-child {
-            border-bottom: none;
-        }
-
-        .main-content {
-            max-width: 1200px;
-            margin: 2rem auto;
-            padding: 0 2rem;
-            text-align: center;
-        }
-
-        .main-image {
-            max-width: 300px;
-            width: 100%;
-            height: 300px;
-            object-fit: cover;
-            border-radius: 10px;
-        }
-
-        h1 {
-            color: #333;
-            margin-bottom: 1rem;
-        }
-
-        p {
-            color: #666;
-            font-size: 1.1rem;
-        }
-
-        .search-container {
-            max-width: 600px;
-            margin: 3rem auto;
-            text-align: center;
-        }
-
-        .search-container h2 {
-            color: #333;
-            font-size: 2rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .search-box {
-            display: flex;
-            gap: 0.5rem;
-        }
-
-        .search-input {
-            flex: 1;
-            padding: 1rem;
-            font-size: 1.1rem;
-            border: 2px solid #ddd;
-            border-radius: 8px;
-            outline: none;
-            transition: border-color 0.3s;
-        }
-
-        .search-input:focus {
-            border-color: #555;
-        }
-
-        .search-button {
-            padding: 1rem 2rem;
-            font-size: 1.1rem;
-            background-color: #333;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: background-color 0.3s;
-        }
-
-        .search-button:hover {
-            background-color: #555;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Home - EduGator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background-color: #f4f4f4; }
+    nav { background-color: #333; padding: 1rem 0; }
+    .nav-container { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; gap: 2rem; }
+    .nav-left { display: flex; align-items: center; gap: 2rem; flex: 1; min-height: 38px; }
+    .logo img { height: 30px; width: auto; display: block; }
+    .nav-menu { list-style: none; display: flex; gap: 2rem; }
+    .nav-item { position: relative; }
+    .nav-link { color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 4px; transition: background-color .3s; }
+    .nav-link:hover { background-color: #555; }
+    .dropdown { position: absolute; top: 100%; left: 0; background-color: #444; min-width: 200px; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,.1); display: none; z-index: 1000; }
+    .nav-item:hover .dropdown { display: block; }
+    .dropdown-item { display: block; color: white; text-decoration: none; padding: .75rem 1rem; border-bottom: 1px solid #555; transition: background-color .3s; }
+    .dropdown-item:hover { background-color: #555; }
+    .dropdown-item:last-child { border-bottom: none; }
+    .main-content { max-width: 1200px; margin: 2rem auto; padding: 0 2rem; text-align: center; }
+    .main-image { max-width: 300px; width: 100%; height: 300px; object-fit: cover; border-radius: 10px; }
+    h1 { color: #333; margin-bottom: 1rem; }
+    p { color: #666; font-size: 1.1rem; }
+    .search-container { max-width: 800px; margin: 3rem auto 1rem; text-align: center; }
+    .search-container h2 { color: #333; font-size: 2rem; margin-bottom: 1.5rem; }
+    .search-row { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+    .search-input { flex: 1; padding: 1rem; font-size: 1.1rem; border: 2px solid #ddd; border-radius: 8px; outline: none; transition: border-color .3s; }
+    .search-input:focus { border-color: #555; }
+    .search-button { padding: 1rem 2rem; font-size: 1.1rem; background-color: #333; color: white; border: none; border-radius: 8px; cursor: pointer; transition: background-color .3s; }
+    .search-button:hover { background-color: #555; }
+    #resultsWrap { max-width: 900px; margin: 18px auto 48px; text-align: left; }
+    .summary { color: #374151; margin: 6px 0 12px; }
+    .card { border: 1px solid #e5e7eb; background: #fff; padding: 16px; border-radius: 14px; margin: 12px 0; }
+    .cardHead { display: flex; justify-content: space-between; align-items: center; }
+    .name { font-weight: 700; font-size: 1.1rem; }
+    .rating { font-weight: 600; }
+    .subjects { margin: 6px 0 2px; color: #374151; }
+    .bio { margin: 6px 0 0; color: #4b5563; }
+    .muted { opacity: .7; }
+    .error { color: #ef4444; }
+  </style>
 </head>
 <body>
-    <nav>
-        <div class="nav-container">
-            <div class="nav-left">
-                <a href="index.html" class="logo">
-                    <img src="public/nav_logo.png" alt="EduGator Logo">
-                </a>
-            </div>
-            <ul class="nav-menu">
-                <li class="nav-item">
-                    <a href="index.html" class="nav-link">Home</a>
-                </li>
-                <li class="nav-item">
-                    <a href="" class="nav-link">About</a>
-                    <div class="dropdown">
-                        <a href="about/about-grady.html" class="dropdown-item">Grady Walworth - Team Lead</a>
-                        <a href="about/about-michael.html" class="dropdown-item">Michael Thompson - Github Lead</a>
-                        <a href="about/about-tejas.html" class="dropdown-item">Tejas Rajan - Frontend Lead</a>
-                        <a href="about/about-kameron.html" class="dropdown-item">Kameron Jacob - Frontend Developer</a>
-                        <a href="about/about-chris.html" class="dropdown-item">Chris Chan - Backend Lead</a>
-                        <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
-                    </div>
-                </li>
-                <li class="nav-item">
-                    <a href="auth/login.html" class="nav-link">Login</a>
-                </li>
-            </ul>
-        </div>
-    </nav>
-
-    <div class="main-content">
-        <div class="search-container">
-            <h2>Find A Tutor</h2>
-            <div class="search-box">
-                <input type="text" class="search-input" placeholder="Search for tutors, subjects, or topics...">
-                <button class="search-button">Search</button>
-            </div>
-        </div>
-        <img src="public/edugator_logo_egg.png" class="main-image">
-        <h1>Welcome to Our Team</h1>
-        <p>Hover over the "About" section in the navigation to learn more about our team members.</p>
+  <nav>
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="index.html" class="logo"><img src="public/nav_logo.png" alt="EduGator Logo"/></a>
+      </div>
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="index.html" class="nav-link">Home</a></li>
+        <li class="nav-item">
+          <a href="" class="nav-link">About</a>
+          <div class="dropdown">
+            <a href="about/about-grady.html" class="dropdown-item">Grady Walworth - Team Lead</a>
+            <a href="about/about-michael.html" class="dropdown-item">Michael Thompson - Github Lead</a>
+            <a href="about/about-tejas.html" class="dropdown-item">Tejas Rajan - Frontend Lead</a>
+            <a href="about/about-kameron.html" class="dropdown-item">Kameron Jacob - Frontend Developer</a>
+            <a href="about/about-chris.html" class="dropdown-item">Chris Chan - Backend Lead</a>
+            <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
+          </div>
+        </li>
+        <li class="nav-item"><a href="auth/login.html" class="nav-link">Login</a></li>
+      </ul>
     </div>
+  </nav>
+
+  <div class="main-content">
+    <div class="search-container">
+      <h2>Find A Tutor</h2>
+      <div class="search-row">
+        <input id="searchInput" class="search-input" placeholder="Search for tutors, subjects, or topics..."/>
+        <button id="searchBtn" class="search-button">Search</button>
+      </div>
+      <div id="resultsWrap">
+        <div id="summary" class="summary"></div>
+        <div id="results"></div>
+      </div>
+    </div>
+
+    <img src="public/edugator_logo_egg.png" class="main-image" alt="EduGator"/>
+    <h1>Welcome to Our Team</h1>
+    <p>Hover over the "About" section in the navigation to learn more about our team members.</p>
+  </div>
+
+  <script>
+  const API_HOSTS = ['http://localhost:3000', 'http://127.0.0.1:3000'];
+
+  const $input   = document.getElementById('searchInput');
+  const $button  = document.getElementById('searchBtn');
+  const $summary = document.getElementById('summary');
+  const $results = document.getElementById('results');
+
+  function renderLoading() {
+    $summary.textContent = '';
+    $results.innerHTML = '<p class="muted">Loading...</p>';
+  }
+  function renderError(msg) {
+    $summary.textContent = '';
+    $results.innerHTML = `<p class="error">${msg}</p>`;
+  }
+  function renderData(data) {
+    const list = (data.tutors || []).map(t => `
+      <div class="card">
+        <div class="cardHead">
+          <div class="name">${t.name}</div>
+          <div class="rating">⭐ ${t.rating}</div>
+        </div>
+        <div class="subjects">Subjects: <b>${t.subjects.join(', ')}</b></div>
+        <p class="bio">${t.bio || ''}</p>
+      </div>
+    `).join('');
+    $summary.innerHTML = `Found <b>${data.count}</b> tutors`;
+    $results.innerHTML = list || '<div class="muted">No tutors found.</div>';
+  }
+
+  async function fetchWithFallback(pathAndQuery) {
+    let lastErr;
+    for (const host of API_HOSTS) {
+      try {
+        const url = `${host}${pathAndQuery}`;
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return await r.json();
+      } catch (e) {
+        lastErr = e;
+        console.warn('Fetch failed on', host, e);
+      }
+    }
+    throw lastErr || new Error('All hosts failed');
+  }
+
+  async function runSearch() {
+    const q = ($input?.value || '').trim();
+
+    const sp = new URLSearchParams();
+    if (q) sp.set('q', q);
+    history.replaceState({}, '', location.pathname + (sp.toString() ? '?' + sp : ''));
+
+    renderLoading();
+    try {
+      const data = await fetchWithFallback(`/api/search${sp.toString() ? '?' + sp : ''}`);
+      renderData(data);
+    } catch (e) {
+      console.error(e);
+      renderError(`Search failed: ${e.message || e}`);
+    }
+  }
+
+  $button.addEventListener('click', e => { e.preventDefault(); runSearch(); });
+  $input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } });
+
+  const init = new URLSearchParams(location.search);
+  if (init.get('q')) {
+    $input.value = init.get('q');
+    runSearch();
+  }
+</script>
+
 </body>
 </html>
