@@ -31,16 +31,10 @@
     .search-input:focus { border-color: #555; }
     .search-button { padding: 1rem 2rem; font-size: 1.1rem; background-color: #333; color: white; border: none; border-radius: 8px; cursor: pointer; transition: background-color .3s; }
     .search-button:hover { background-color: #555; }
-    #resultsWrap { max-width: 900px; margin: 18px auto 48px; text-align: left; }
-    .summary { color: #374151; margin: 6px 0 12px; }
-    .card { border: 1px solid #e5e7eb; background: #fff; padding: 16px; border-radius: 14px; margin: 12px 0; }
-    .cardHead { display: flex; justify-content: space-between; align-items: center; }
-    .name { font-weight: 700; font-size: 1.1rem; }
-    .rating { font-weight: 600; }
-    .subjects { margin: 6px 0 2px; color: #374151; }
-    .bio { margin: 6px 0 0; color: #4b5563; }
-    .muted { opacity: .7; }
-    .error { color: #ef4444; }
+    .filters { display: grid; grid-template-columns: repeat(2, minmax(160px, 1fr)); gap: .5rem; margin-top: .75rem; }
+    .search-select, .search-number, .search-date { padding: .9rem; font-size: 1rem; border: 2px solid #ddd; border-radius: 8px; outline: none; transition: border-color .2s; }
+    .search-select:focus, .search-number:focus, .search-date:focus { border-color: #555; }
+    @media (max-width: 720px) { .filters { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -74,9 +68,15 @@
         <input id="searchInput" class="search-input" placeholder="Search for tutors, subjects, or topics..."/>
         <button id="searchBtn" class="search-button">Search</button>
       </div>
-      <div id="resultsWrap">
-        <div id="summary" class="summary"></div>
-        <div id="results"></div>
+      <div class="filters">
+        <select class="search-select" id="subjectFilter">
+          <option value="">All subjects</option>
+        </select>
+        <input class="search-number" type="number" step="0.1" min="0" max="5" id="minRatingFilter" placeholder="Min rating (0–5)" />
+      </div>
+      <div class="filters">
+        <input class="search-date" type="date" id="startDateFilter" placeholder="Start date" />
+        <input class="search-date" type="date" id="endDateFilter" placeholder="End date" />
       </div>
     </div>
 
@@ -88,33 +88,12 @@
   <script>
   const API_HOSTS = ['http://localhost:3000', 'http://127.0.0.1:3000'];
 
-  const $input   = document.getElementById('searchInput');
-  const $button  = document.getElementById('searchBtn');
-  const $summary = document.getElementById('summary');
-  const $results = document.getElementById('results');
-
-  function renderLoading() {
-    $summary.textContent = '';
-    $results.innerHTML = '<p class="muted">Loading...</p>';
-  }
-  function renderError(msg) {
-    $summary.textContent = '';
-    $results.innerHTML = `<p class="error">${msg}</p>`;
-  }
-  function renderData(data) {
-    const list = (data.tutors || []).map(t => `
-      <div class="card">
-        <div class="cardHead">
-          <div class="name">${t.name}</div>
-          <div class="rating">⭐ ${t.rating}</div>
-        </div>
-        <div class="subjects">Subjects: <b>${t.subjects.join(', ')}</b></div>
-        <p class="bio">${t.bio || ''}</p>
-      </div>
-    `).join('');
-    $summary.innerHTML = `Found <b>${data.count}</b> tutors`;
-    $results.innerHTML = list || '<div class="muted">No tutors found.</div>';
-  }
+  const $input = document.getElementById('searchInput');
+  const $button = document.getElementById('searchBtn');
+  const $subjectFilter = document.getElementById('subjectFilter');
+  const $minRatingFilter = document.getElementById('minRatingFilter');
+  const $startDateFilter = document.getElementById('startDateFilter');
+  const $endDateFilter = document.getElementById('endDateFilter');
 
   async function fetchWithFallback(pathAndQuery) {
     let lastErr;
@@ -132,31 +111,51 @@
     throw lastErr || new Error('All hosts failed');
   }
 
-  async function runSearch() {
-    const q = ($input?.value || '').trim();
-
-    const sp = new URLSearchParams();
-    if (q) sp.set('q', q);
-    history.replaceState({}, '', location.pathname + (sp.toString() ? '?' + sp : ''));
-
-    renderLoading();
+  async function loadSubjects() {
     try {
-      const data = await fetchWithFallback(`/api/search${sp.toString() ? '?' + sp : ''}`);
-      renderData(data);
-    } catch (e) {
-      console.error(e);
-      renderError(`Search failed: ${e.message || e}`);
+      const subjects = await fetchWithFallback('/api/subjects');
+      subjects.forEach(subject => {
+        const option = document.createElement('option');
+        option.value = subject.name;
+        option.textContent = subject.name;
+        $subjectFilter.appendChild(option);
+      });
+    } catch (error) {
+      console.error('Failed to load subjects:', error);
     }
   }
 
-  $button.addEventListener('click', e => { e.preventDefault(); runSearch(); });
-  $input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } });
+  function goToSearchPage() {
+    const query = ($input?.value || '').trim();
+    const subject = ($subjectFilter?.value || '').trim();
+    const minRating = ($minRatingFilter?.value || '').trim();
+    const startDate = ($startDateFilter?.value || '').trim();
+    const endDate = ($endDateFilter?.value || '').trim();
 
-  const init = new URLSearchParams(location.search);
-  if (init.get('q')) {
-    $input.value = init.get('q');
-    runSearch();
+    const params = new URLSearchParams();
+    if (query) params.set('q', query);
+    if (subject) params.set('subject', subject);
+    if (minRating) params.set('minRating', minRating);
+    if (startDate) params.set('startDate', startDate);
+    if (endDate) params.set('endDate', endDate);
+
+    window.location.href = 'search.html' + (params.toString() ? '?' + params.toString() : '');
   }
+
+  $button.addEventListener('click', (e) => {
+    e.preventDefault();
+    goToSearchPage();
+  });
+
+  $input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      goToSearchPage();
+    }
+  });
+
+  // Load subjects on page load
+  loadSubjects();
 </script>
 
 </body>

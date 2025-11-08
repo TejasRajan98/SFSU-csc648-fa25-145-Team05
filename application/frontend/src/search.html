@@ -143,8 +143,8 @@
         background: #555; 
     }
     .filters {
-      display: grid; 
-      grid-template-columns: repeat(3, minmax(160px, 1fr)); 
+      display: grid;
+      grid-template-columns: repeat(2, minmax(160px, 1fr));
       gap: .5rem;
     }
     @media (max-width: 720px) {
@@ -251,66 +251,38 @@
         <button class="search-button" type="submit">Search</button>
       </div>
       <div class="filters">
-        <select class="search-select" name="subject">
+        <select class="search-select" name="subject" id="subjectFilter">
           <option value="">All subjects</option>
-          <option>Math</option>
-          <option>Physics</option>
-          <option>English</option>
-          <option>Computer Science</option>
         </select>
-        <input class="search-date" type="date" name="date" />
         <input class="search-number" type="number" step="0.1" min="0" max="5" name="minRating" placeholder="Min rating (0–5)" />
+      </div>
+      <div class="filters">
+        <input class="search-date" type="date" name="startDate" placeholder="Start date" />
+        <input class="search-date" type="date" name="endDate" placeholder="End date" />
       </div>
     </form>
 
-    <div class="results-head">
-      <h2 id="resultsTitle">Results</h2>
-      <p id="resultsCount"></p>
+    <!-- Sessions Section -->
+    <div class="results-head" id="sessionsHeader" style="display:none;">
+      <h2>Available Sessions</h2>
+      <p id="sessionsCount"></p>
     </div>
+    <section id="sessionsGrid" class="grid" aria-live="polite"></section>
 
-    <section id="resultsGrid" class="grid" aria-live="polite"></section>
+    <!-- Tutors Section -->
+    <div class="results-head" id="tutorsHeader" style="display:none;">
+      <h2>Tutors</h2>
+      <p id="tutorsCount"></p>
+    </div>
+    <section id="tutorsGrid" class="grid" aria-live="polite"></section>
 
     <div id="emptyState" class="empty" style="display:none;">
-      No sessions matched your search. Try broadening your filters.
+      No sessions or tutors matched your search. Try broadening your filters.
     </div>
   </main>
 
   <script>
-    // --- Mock data (replace with real data from your backend later) ---
-    const sessions = [
-      { name: "Liam Patel", subject: "Biology", availability: "Mon Nov 10 2025 08:30:00 GMT+0000", rating: 4.7 },
-      { name: "Sophia Martinez", subject: "Chemistry", availability: "Mon Nov 10 2025 10:00:00 GMT+0000", rating: 4.9 },
-      { name: "Noah Williams", subject: "History", availability: "Mon Nov 10 2025 13:00:00 GMT+0000", rating: 4.5 },
-      { name: "Emma Davis", subject: "Art", availability: "Mon Nov 10 2025 15:00:00 GMT+0000", rating: 4.8 },
-      { name: "Ethan Brown", subject: "Economics", availability: "Tue Nov 11 2025 09:00:00 GMT+0000", rating: 4.6 },
-      { name: "Ava Chen", subject: "Computer Science", availability: "Tue Nov 11 2025 10:30:00 GMT+0000", rating: 4.9 },
-      { name: "Oliver Smith", subject: "Math", availability: "Tue Nov 11 2025 13:00:00 GMT+0000", rating: 4.4 },
-      { name: "Mia Johnson", subject: "English Literature", availability: "Tue Nov 11 2025 15:00:00 GMT+0000", rating: 4.9 },
-      { name: "Lucas Thompson", subject: "Physics", availability: "Wed Nov 12 2025 08:00:00 GMT+0000", rating: 4.7 },
-      { name: "Harper Nguyen", subject: "Philosophy", availability: "Wed Nov 12 2025 10:00:00 GMT+0000", rating: 4.6 },
-      { name: "Elijah Robinson", subject: "French", availability: "Wed Nov 12 2025 12:00:00 GMT+0000", rating: 4.8 },
-      { name: "Isabella Garcia", subject: "Psychology", availability: "Thu Nov 13 2025 09:30:00 GMT+0000", rating: 5.0 },
-      { name: "Benjamin Clark", subject: "Statistics", availability: "Thu Nov 13 2025 11:00:00 GMT+0000", rating: 4.5 },
-      { name: "Charlotte White", subject: "Political Science", availability: "Thu Nov 13 2025 13:00:00 GMT+0000", rating: 4.9 },
-      { name: "Amelia Rivera", subject: "Environmental Science", availability: "Thu Nov 13 2025 15:00:00 GMT+0000", rating: 4.8 },
-      { name: "Henry Kim", subject: "Music Theory", availability: "Fri Nov 14 2025 09:00:00 GMT+0000", rating: 4.7 },
-    ];
-
-    const formatAvailability = (dateString) => {
-      const date = new Date(dateString);
-      const options = {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-        timeZoneName: "short"
-      };
-      return date.toLocaleString("en-US", options);
-    };
-
+    const API_HOSTS = ['http://localhost:3000', 'http://127.0.0.1:3000'];
 
     const star = (n) => `⭐ ${n.toFixed(1)}`;
 
@@ -319,8 +291,9 @@
       return {
         q: (u.get("q") || "").trim(),
         subject: (u.get("subject") || "").trim(),
-        date: (u.get("date") || "").trim(),
         minRating: parseFloat(u.get("minRating")) || null,
+        startDate: u.get("startDate") || "",
+        endDate: u.get("endDate") || "",
       };
     }
 
@@ -328,57 +301,181 @@
       const form = document.getElementById("refineForm");
       form.q.value = params.q;
       form.subject.value = params.subject;
-      form.date.value = params.date;
       form.minRating.value = params.minRating ?? "";
+      form.startDate.value = params.startDate;
+      form.endDate.value = params.endDate;
     }
 
-    function filterData(params) {
-      const q = params.q.toLowerCase();
-      return sessions.filter(s => {
-        const matchesQ =
-          !q ||
-          s.name.toLowerCase().includes(q) ||
-          s.subject.toLowerCase().includes(q);
-        const matchesSubject = !params.subject || s.subject === params.subject;
-        const matchesDate = !params.date || (new Date(s.availability).toISOString().slice(0, 10) === params.date);
-        const matchesRating = params.minRating == null || s.rating >= params.minRating;
-        return matchesQ && matchesSubject && matchesDate && matchesRating;
+    function formatDateTime(dateString) {
+      const date = new Date(dateString);
+      return date.toLocaleString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
       });
     }
 
-    function render() {
+    async function loadSubjects() {
+      try {
+        const subjects = await fetchWithFallback('/api/subjects');
+        const subjectFilter = document.getElementById('subjectFilter');
+
+        // Keep "All subjects" option and add fetched subjects
+        subjects.forEach(subject => {
+          const option = document.createElement('option');
+          option.value = subject.name;
+          option.textContent = subject.name;
+          subjectFilter.appendChild(option);
+        });
+
+        // Apply current filter value after loading subjects
+        const params = getParams();
+        if (params.subject) {
+          subjectFilter.value = params.subject;
+        }
+      } catch (error) {
+        console.error('Failed to load subjects:', error);
+      }
+    }
+
+    async function fetchWithFallback(pathAndQuery) {
+      let lastErr;
+      for (const host of API_HOSTS) {
+        try {
+          const url = `${host}${pathAndQuery}`;
+          const r = await fetch(url);
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return await r.json();
+        } catch (e) {
+          lastErr = e;
+          console.warn('Fetch failed on', host, e);
+        }
+      }
+      throw lastErr || new Error('All hosts failed');
+    }
+
+    function showLoading() {
+      const sessionsGrid = document.getElementById("sessionsGrid");
+      const tutorsGrid = document.getElementById("tutorsGrid");
+      const empty = document.getElementById("emptyState");
+      const sessionsHeader = document.getElementById("sessionsHeader");
+      const tutorsHeader = document.getElementById("tutorsHeader");
+
+      empty.style.display = "none";
+      sessionsHeader.style.display = "none";
+      tutorsHeader.style.display = "none";
+      sessionsGrid.innerHTML = '<div class="card"><p>Loading...</p></div>';
+      tutorsGrid.innerHTML = '';
+    }
+
+    function showError(message) {
+      const sessionsGrid = document.getElementById("sessionsGrid");
+      const tutorsGrid = document.getElementById("tutorsGrid");
+      const empty = document.getElementById("emptyState");
+      const sessionsHeader = document.getElementById("sessionsHeader");
+      const tutorsHeader = document.getElementById("tutorsHeader");
+
+      empty.style.display = "none";
+      sessionsHeader.style.display = "none";
+      tutorsHeader.style.display = "none";
+      sessionsGrid.innerHTML = `<div class="card"><p style="color: #ef4444;">${message}</p></div>`;
+      tutorsGrid.innerHTML = '';
+    }
+
+    async function render() {
       const params = getParams();
       applyParamsToForm(params);
 
-      const data = filterData(params);
-      const grid = document.getElementById("resultsGrid");
+      const sessionsGrid = document.getElementById("sessionsGrid");
+      const tutorsGrid = document.getElementById("tutorsGrid");
       const empty = document.getElementById("emptyState");
-      const title = document.getElementById("resultsTitle");
-      const count = document.getElementById("resultsCount");
+      const sessionsHeader = document.getElementById("sessionsHeader");
+      const tutorsHeader = document.getElementById("tutorsHeader");
+      const sessionsCount = document.getElementById("sessionsCount");
+      const tutorsCount = document.getElementById("tutorsCount");
 
-      title.textContent = `Results for "${params.q || ""}"`;
-      count.textContent = `${data.length} result${data.length === 1 ? "" : "s"}`;
+      showLoading();
 
-      grid.innerHTML = "";
-      if (!data.length) {
-        empty.style.display = "block";
-        return;
+      try {
+        // Build API query
+        const apiParams = new URLSearchParams();
+        if (params.q) apiParams.set('q', params.q);
+        if (params.subject) apiParams.set('subject', params.subject);
+        if (params.minRating) apiParams.set('minRating', params.minRating);
+        if (params.startDate) apiParams.set('startDate', params.startDate);
+        if (params.endDate) apiParams.set('endDate', params.endDate);
+
+        const data = await fetchWithFallback(`/api/search${apiParams.toString() ? '?' + apiParams.toString() : ''}`);
+        const sessions = data.sessions?.results || [];
+        const tutors = data.tutors?.results || [];
+
+        // Clear grids
+        sessionsGrid.innerHTML = "";
+        tutorsGrid.innerHTML = "";
+
+        // Show/hide sections based on results
+        if (sessions.length === 0 && tutors.length === 0) {
+          empty.style.display = "block";
+          sessionsHeader.style.display = "none";
+          tutorsHeader.style.display = "none";
+          return;
+        }
+        empty.style.display = "none";
+
+        // Render Sessions
+        if (sessions.length > 0) {
+          sessionsHeader.style.display = "flex";
+          sessionsCount.textContent = `${sessions.length} session${sessions.length === 1 ? "" : "s"}`;
+
+          sessions.forEach(session => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+              <h3>${session.tutor_name}</h3>
+              ${session.subjects.map(s => `<span class="pill">${s}</span>`).join(' ')}
+              <p class="meta"><strong>Type:</strong> ${session.session_type.replace(/_/g, ' ')}</p>
+              <p class="meta"><strong>Start:</strong> ${formatDateTime(session.start_time)}</p>
+              <p class="meta"><strong>End:</strong> ${formatDateTime(session.end_time)}</p>
+              <p class="meta rating"><strong>Tutor Rating:</strong> ${star(session.tutor_rating)}</p>
+              ${session.location_details ? `<p class="meta"><strong>Location:</strong> ${session.location_details}</p>` : ''}
+            `;
+            sessionsGrid.appendChild(card);
+          });
+        } else {
+          sessionsHeader.style.display = "none";
+        }
+
+        // Render Tutors
+        if (tutors.length > 0) {
+          tutorsHeader.style.display = "flex";
+          tutorsCount.textContent = `${tutors.length} tutor${tutors.length === 1 ? "" : "s"}`;
+
+          tutors.forEach(tutor => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+              <h3>${tutor.name}</h3>
+              ${tutor.subjects.map(s => `<span class="pill">${s}</span>`).join(' ')}
+              <p class="meta">${tutor.bio || ''}</p>
+              <p class="meta rating"><strong>Rating:</strong> ${star(tutor.rating)}</p>
+            `;
+            tutorsGrid.appendChild(card);
+          });
+        } else {
+          tutorsHeader.style.display = "none";
+        }
+      } catch (error) {
+        console.error('Search error:', error);
+        showError(`Search failed: ${error.message}`);
       }
-      empty.style.display = "none";
-
-      data.forEach(item => {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `
-          <h3>${item.name}</h3>
-          <span class="pill">${item.subject}</span>
-          <p class="meta"><strong>Availability:</strong> ${formatAvailability(item.availability)}</p>
-          <p class="meta rating"><strong>Rating:</strong> ${star(item.rating)}</p>
-        `;
-        grid.appendChild(card);
-      });
     }
 
+    // Initialize page: load subjects and run search
+    loadSubjects();
     render();
   </script>
 </body>

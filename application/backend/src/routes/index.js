@@ -7,9 +7,7 @@ router.get('/health', (req, res) => {
   res.json({ ok: true, message: 'server is running' });
 });
 
-router.get('/api/categories', (req, res) => {
-  res.json(['Electronics', 'Books', 'Furniture', 'Computer Science', 'History']);
-});
+router.get('/api/subjects', searchController.getSubjects);
 
 router.get('/api/search', searchController.search);
 
