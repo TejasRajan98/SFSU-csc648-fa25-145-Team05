@@ -24,6 +24,44 @@ exports.getSubjects = async (req, res) => {
   }
 };
 
+exports.getDepartments = async (req, res) => {
+  try {
+    const query = `
+      SELECT d.department_id AS id, d.code, d.name
+      FROM departments d
+      ORDER BY d.code ASC, d.name ASC
+    `;
+    const [rows] = await pool.execute(query);
+    res.json(rows);
+  } catch (error) {
+    console.error('Database error fetching departments:', error.message);
+    res.status(500).json({
+      error: 'Failed to fetch departments',
+      message: error.message
+    });
+  }
+};
+
+
+//courses dropdown
+exports.getCourses = async (req, res) => {
+  try {
+    const query = `
+      SELECT c.course_id AS id, c.code, c.name
+      FROM courses c
+      ORDER BY c.code ASC, c.name ASC
+    `;
+    const [rows] = await pool.execute(query);
+    res.json(rows);
+  } catch (error) {
+    console.error('Database error fetching courses:', error.message);
+    res.status(500).json({
+      error: 'Failed to fetch courses',
+      message: error.message
+    });
+  }
+};
+
 exports.search = async (req, res) => {
   try {
     const q = (req.query.q || '').trim();
@@ -31,6 +69,10 @@ exports.search = async (req, res) => {
     const minRating = parseFloat(req.query.minRating || '0');
     const startDate = req.query.startDate || '';
     const endDate = req.query.endDate || '';
+
+    //new
+    const department = (req.query.department || '').trim();
+    const course = (req.query.course || '').trim(); 
 
     // ===== SEARCH SESSIONS =====
     let sessionQuery = `
@@ -45,7 +87,13 @@ exports.search = async (req, res) => {
         CONCAT(u.first_name, ' ', u.last_name) as tutor_name,
         u.user_id as tutor_id,
         COALESCE(tr.rating_avg, 0) as tutor_rating,
-        GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') as subjects
+        GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') as subjects,
+        
+        c.code AS course_code,
+        c.name AS course_name,
+        d.code AS department_code,
+        d.name AS department_name
+
       FROM sessions sess
       INNER JOIN users u ON sess.tutor_id = u.user_id
       INNER JOIN tutor_profiles tp ON u.user_id = tp.user_id
@@ -57,15 +105,15 @@ exports.search = async (req, res) => {
     `;
 
     const sessionParams = [];
-
-    // Text search filter for sessions
+    
+    // Filter for sessions
     if (q) {
       sessionQuery += ` AND (
         CONCAT(u.first_name, ' ', u.last_name) LIKE ? OR
         s.name LIKE ?
       )`;
       const searchPattern = `%${q}%`;
-      sessionParams.push(searchPattern, searchPattern);
+      sessionParams.push(searchPattern, searchPattern, searchPattern, searchPattern,);
     }
 
     // Subject filter for sessions
@@ -74,9 +122,20 @@ exports.search = async (req, res) => {
       sessionParams.push(`%${subject}%`);
     }
 
+    if (department) {
+      sessionQuery += ' AND (d.code = ? OR d.name LIKE ?)';
+      sessionParams.push(department, `%${department}%`);
+    }
+    
+    // Course filter for sessions
+    if (course) {
+      sessionQuery += ' AND (c.code = ? OR c.name LIKE ?)';
+      sessionParams.push(course, `%${course}%`);
+    }
+
     // Minimum rating filter for sessions
     if (!Number.isNaN(minRating) && minRating > 0) {
-      sessionQuery += ` AND COALESCE(tr.rating_avg, 0) >= ?`;
+      sessionQuery += ' AND COALESCE(tr.rating_avg, 0) >= ?';
       sessionParams.push(minRating);
     }
 
@@ -108,6 +167,10 @@ exports.search = async (req, res) => {
         tp.description as bio,
         COALESCE(tr.rating_avg, 0) as rating,
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') as subjects
+        GROUP_CONCAT(DISTINCT c.code ORDER BY c.code SEPARATOR ', ') as course_codes,
+        GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ') as course_names,
+        GROUP_CONCAT(DISTINCT d.code ORDER BY d.code SEPARATOR ', ') as department_codes,
+        GROUP_CONCAT(DISTINCT d.name ORDER BY d.name SEPARATOR ', ') as department_names
       FROM users u
       INNER JOIN tutor_profiles tp ON u.user_id = tp.user_id
       LEFT JOIN tutor_ratings tr ON u.user_id = tr.tutor_user_id
@@ -124,9 +187,11 @@ exports.search = async (req, res) => {
         CONCAT(u.first_name, ' ', u.last_name) LIKE ? OR
         tp.description LIKE ? OR
         s.name LIKE ?
+        c.code LIKE ? OR
+        c.name LIKE ? 
       )`;
       const searchPattern = `%${q}%`;
-      tutorParams.push(searchPattern, searchPattern, searchPattern);
+      tutorParams.push(searchPattern, searchPattern, searchPattern, searchPattern, searchPattern);
     }
 
     // Add subject filter for tutors
@@ -134,7 +199,17 @@ exports.search = async (req, res) => {
       tutorQuery += ` AND s.name LIKE ?`;
       tutorParams.push(`%${subject}%`);
     }
+    // Department filter for tutors
+      if (department) {
+      tutorQuery += ' AND (d.code = ? OR d.name LIKE ?)';
+      tutorParams.push(department, `%${department}%`);
+    }
 
+    // Course filter for tutors
+    if (course) {
+      tutorQuery += ' AND (c.code = ? OR c.name LIKE ?)';
+      tutorParams.push(course, `%${course}%`);
+    }
     // Add minimum rating filter for tutors
     if (!Number.isNaN(minRating) && minRating > 0) {
       tutorQuery += ` AND COALESCE(tr.rating_avg, 0) >= ?`;
@@ -145,6 +220,8 @@ exports.search = async (req, res) => {
       GROUP BY u.user_id, u.first_name, u.last_name, tp.description, tr.rating_avg
       ORDER BY COALESCE(tr.rating_avg, 0) DESC
     `;
+
+
 
     // Execute both queries
     const [sessionRows] = await pool.execute(sessionQuery, sessionParams);
@@ -162,7 +239,15 @@ exports.search = async (req, res) => {
       tutor_name: row.tutor_name,
       tutor_id: row.tutor_id,
       tutor_rating: parseFloat(row.tutor_rating) || 0,
-      subjects: row.subjects ? row.subjects.split(', ') : []
+      subjects: row.subjects ? row.subjects.split(', ') : [],
+      department: {
+        code: row.department_code || null,
+        name: row.department_name || null
+      },
+      course: {
+        code: row.course_code || null,
+        name: row.course_name || null
+      }
     }));
 
     // Transform tutor results
@@ -171,7 +256,15 @@ exports.search = async (req, res) => {
       name: row.name,
       rating: parseFloat(row.rating) || 0,
       bio: row.bio || '',
-      subjects: row.subjects ? row.subjects.split(', ') : []
+      subjects: row.subjects ? row.subjects.split(', ') : [],
+      departments: row.department_names
+        ? row.department_names.split(', ')
+        : [],
+      departmentCodes: row.department_codes
+        ? row.department_codes.split(', ')
+        : [],
+      courses: row.course_names ? row.course_names.split(', ') : [],
+      courseCodes: row.course_codes ? row.course_codes.split(', ') : []
     }));
 
     res.json({

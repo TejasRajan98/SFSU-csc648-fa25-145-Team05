@@ -11,4 +11,8 @@ router.get('/api/subjects', searchController.getSubjects);
 
 router.get('/api/search', searchController.search);
 
+router.get('/api/departments', searchController.getDepartments);
+
+router.get('/api/courses', searchController.getCourses);
+
 module.exports = router;
