@@ -326,7 +326,7 @@
 
   <main class="page">
     <div class="breadcrumbs">
-      <a href="search.html">← Back to Search</a>
+      <a href="#" id="backButton">← Back to Search</a>
     </div>
 
     <div id="loading" class="loading">Loading tutor profile...</div>
@@ -639,6 +639,18 @@
       // TODO: Implement session booking
       alert(`Booking session ${sessionId}. This feature will be implemented soon!`);
     }
+
+    // Handle back button to preserve search results
+    document.getElementById('backButton').addEventListener('click', (e) => {
+      e.preventDefault();
+      // Check if there's history to go back to
+      if (document.referrer.includes('search.html') || window.history.length > 1) {
+        window.history.back();
+      } else {
+        // Fallback to search page if no history
+        window.location.href = 'search.html';
+      }
+    });
 
     // Load profile on page load
     loadTutorProfile();

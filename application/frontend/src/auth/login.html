@@ -36,6 +36,7 @@
             align-items: center;
             gap: 2rem;
             flex: 1;
+            min-height: 38px;
         }
 
         .logo img {
@@ -97,49 +98,6 @@
 
         .dropdown-item:last-child {
             border-bottom: none;
-        }
-
-        .nav-search-box {
-            display: flex;
-            gap: 0.5rem;
-            flex: 1;
-            max-width: 400px;
-        }
-
-        .nav-search-input {
-            flex: 1;
-            padding: 0.5rem 0.75rem;
-            font-size: 0.9rem;
-            border: 2px solid #555;
-            border-radius: 4px;
-            outline: none;
-            background-color: #444;
-            color: white;
-            transition: border-color 0.3s;
-        }
-
-        .nav-search-input::placeholder {
-            color: #aaa;
-        }
-
-        .nav-search-input:focus {
-            border-color: #777;
-            background-color: #555;
-        }
-
-        .nav-search-button {
-            padding: 0.5rem 1rem;
-            font-size: 0.9rem;
-            background-color: #555;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: background-color 0.3s;
-        }
-
-        .nav-search-button:hover {
-            background-color: #777;
         }
 
         .main-content {
@@ -260,10 +218,6 @@
                 <a href="../index.html" class="logo">
                     <img src="../public/nav_logo.png" alt="EduGator Logo">
                 </a>
-                <div class="nav-search-box">
-                    <input type="text" class="nav-search-input" placeholder="Search for tutors...">
-                    <button class="nav-search-button">Search</button>
-                </div>
             </div>
             <ul class="nav-menu">
                 <li class="nav-item">

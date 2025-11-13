@@ -177,12 +177,20 @@
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     }
     .card {
-      background: #fff; 
-      border-radius: 10px; 
-      padding: 1rem; 
+      background: #fff;
+      border-radius: 10px;
+      padding: 1rem;
       box-shadow: 0 1px 6px rgba(0,0,0,0.08);
-      display: grid; 
+      display: grid;
       gap: .5rem;
+    }
+    .card.clickable {
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card.clickable:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     }
     .card h3 { 
         color: #333; 
@@ -456,13 +464,16 @@
 
           tutors.forEach(tutor => {
             const card = document.createElement("div");
-            card.className = "card";
+            card.className = "card clickable";
             card.innerHTML = `
               <h3>${tutor.name}</h3>
               ${tutor.subjects.map(s => `<span class="pill">${s}</span>`).join(' ')}
               <p class="meta">${tutor.bio || ''}</p>
               <p class="meta rating"><strong>Rating:</strong> ${star(tutor.rating)}</p>
             `;
+            card.addEventListener('click', () => {
+              window.location.href = `tutorProfile.html?id=${tutor.tutor_id || tutor.id || ''}`;
+            });
             tutorsGrid.appendChild(card);
           });
         } else {
