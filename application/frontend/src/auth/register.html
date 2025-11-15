@@ -374,5 +374,168 @@
         </div>
     </div>
 
+    <script>
+        const API_URL = `${window.location.origin}/api/auth`;
+
+        // Helper function to show messages
+        function showMessage(elementId, message, isError = false) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.style.display = 'block';
+
+            // Hide after 5 seconds
+            setTimeout(() => {
+                element.style.display = 'none';
+            }, 5000);
+        }
+
+        // Helper function to parse full name
+        function parseFullName(fullName) {
+            const parts = fullName.trim().split(' ');
+            if (parts.length < 2) {
+                return { firstName: parts[0] || '', lastName: '' };
+            }
+            const firstName = parts[0];
+            const lastName = parts.slice(1).join(' ');
+            return { firstName, lastName };
+        }
+
+        // Student registration form handler
+        document.getElementById('student-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const fullName = document.getElementById('student-name').value.trim();
+            const email = document.getElementById('student-email').value.trim();
+            const password = document.getElementById('student-password').value;
+            const confirmPassword = document.getElementById('student-confirm-password').value;
+
+            // Hide previous messages
+            document.getElementById('student-error').style.display = 'none';
+            document.getElementById('student-success').style.display = 'none';
+
+            // Validate passwords match
+            if (password !== confirmPassword) {
+                showMessage('student-error', 'Passwords do not match', true);
+                return;
+            }
+
+            // Validate password length
+            if (password.length < 6) {
+                showMessage('student-error', 'Password must be at least 6 characters long', true);
+                return;
+            }
+
+            // Parse name
+            const { firstName, lastName } = parseFullName(fullName);
+            if (!firstName || !lastName) {
+                showMessage('student-error', 'Please enter both first and last name', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        firstName,
+                        lastName,
+                        email,
+                        password,
+                        roleType: 'Student'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showMessage('student-success', 'Registration successful! Redirecting to login...', false);
+                    // Clear form
+                    document.getElementById('student-form').reset();
+                    // Redirect to login after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+                } else {
+                    showMessage('student-error', data.message || 'Registration failed. Please try again.', true);
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                showMessage('student-error', 'Network error. Please check your connection and try again.', true);
+            }
+        });
+
+        // Tutor registration form handler
+        document.getElementById('tutor-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const fullName = document.getElementById('tutor-name').value.trim();
+            const email = document.getElementById('tutor-email').value.trim();
+            const password = document.getElementById('tutor-password').value;
+            const confirmPassword = document.getElementById('tutor-confirm-password').value;
+
+            // Hide previous messages
+            document.getElementById('tutor-error').style.display = 'none';
+            document.getElementById('tutor-success').style.display = 'none';
+
+            // Validate passwords match
+            if (password !== confirmPassword) {
+                showMessage('tutor-error', 'Passwords do not match', true);
+                return;
+            }
+
+            // Validate password length
+            if (password.length < 6) {
+                showMessage('tutor-error', 'Password must be at least 6 characters long', true);
+                return;
+            }
+
+            // Parse name
+            const { firstName, lastName } = parseFullName(fullName);
+            if (!firstName || !lastName) {
+                showMessage('tutor-error', 'Please enter both first and last name', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        firstName,
+                        lastName,
+                        email,
+                        password,
+                        roleType: 'Tutor'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showMessage('tutor-success', 'Registration successful! Redirecting to login...', false);
+                    // Clear form
+                    document.getElementById('tutor-form').reset();
+                    // Redirect to login after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+                } else {
+                    showMessage('tutor-error', data.message || 'Registration failed. Please try again.', true);
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                showMessage('tutor-error', 'Network error. Please check your connection and try again.', true);
+            }
+        });
+    </script>
+
+    <!-- Auth utility for managing login state and nav bar -->
+    <script src="../js/auth.js"></script>
 </body>
 </html>

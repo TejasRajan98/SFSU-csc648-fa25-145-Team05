@@ -209,6 +209,26 @@
         .register-link a:hover {
             text-decoration: underline;
         }
+
+        .error-message {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .success-message {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -246,7 +266,10 @@
             <h1>Welcome Back</h1>
             <p class="login-subtitle">Sign in to your EduGator account</p>
 
-            <form>
+            <div id="error-message" class="error-message"></div>
+            <div id="success-message" class="success-message"></div>
+
+            <form id="login-form">
                 <div class="form-group">
                     <label for="email">SFSU Email</label>
                     <input type="email" id="email" name="email" placeholder="Enter your SFSU email" required>
@@ -272,5 +295,102 @@
             </form>
         </div>
     </div>
+
+    <script>
+        const API_URL = `${window.location.origin}/api/auth`;
+
+        // Helper function to show messages
+        function showMessage(message, isError = false) {
+            const errorElement = document.getElementById('error-message');
+            const successElement = document.getElementById('success-message');
+
+            if (isError) {
+                errorElement.textContent = message;
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+            } else {
+                successElement.textContent = message;
+                successElement.style.display = 'block';
+                errorElement.style.display = 'none';
+            }
+
+            // Hide after 5 seconds
+            setTimeout(() => {
+                errorElement.style.display = 'none';
+                successElement.style.display = 'none';
+            }, 5000);
+        }
+
+        // Login form handler
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            // Hide previous messages
+            document.getElementById('error-message').style.display = 'none';
+            document.getElementById('success-message').style.display = 'none';
+
+            // Basic validation
+            if (!email || !password) {
+                showMessage('Please enter both email and password', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email,
+                        password
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showMessage('Login successful! Redirecting...', false);
+
+                    // Redirect to home page
+                    setTimeout(() => {
+                        window.location.href = '../index.html';
+                    }, 1000);
+                } else {
+                    showMessage(data.message || 'Login failed. Please check your credentials.', true);
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showMessage('Network error. Please check your connection and try again.', true);
+            }
+        });
+
+        // Check if user is already logged in
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_URL}/me`, {
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success && data.user) {
+                        // User is already logged in, redirect to home page
+                        window.location.href = '../index.html';
+                    }
+                }
+            } catch (error) {
+                // User not logged in, stay on login page
+                console.log('No active session');
+            }
+        });
+    </script>
+
+    <!-- Auth utility for managing login state and nav bar -->
+    <script src="../js/auth.js"></script>
 </body>
 </html>
