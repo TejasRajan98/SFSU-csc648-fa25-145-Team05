@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Messages - EduGator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { 
+      margin: 0; 
+      padding: 0; 
+      box-sizing: border-box; 
+    }
+    body { 
+      font-family: Arial, sans-serif; 
+      background-color: #f4f4f4; 
+    }
+    nav { 
+      background-color: #333; 
+      padding: 1rem 0; 
+    }
+    .nav-container {
+      max-width: 1200px; 
+      margin: 0 auto; 
+      display: flex; 
+      justify-content: space-between;
+      align-items: center; 
+      padding: 0 2rem; 
+      gap: 2rem;
+    }
+    .nav-left { 
+      display: flex; 
+      align-items: center; 
+      gap: 2rem; 
+      flex: 1;
+      min-height: 38px;
+    }
+    .logo img { 
+      height: 30px; 
+      width: auto; 
+      display: block; 
+    }
+    .nav-menu {
+      list-style: none;
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .nav-link {
+      color: white;
+      text-decoration: none;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      transition: background-color 0.3s;
+      display: flex;
+      align-items: center;
+    }
+    .nav-link:hover { 
+      background-color: #555; 
+    }
+    .dropdown {
+      position: absolute; 
+      top: 100%; 
+      left: 0; 
+      background-color: #444; 
+      min-width: 200px;
+      border-radius: 4px; 
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+      display: none; 
+      z-index: 1000;
+    }
+    .nav-item:hover .dropdown { 
+      display: block; 
+    }
+    .dropdown-item {
+      display: block; 
+      color: white; 
+      text-decoration: none; 
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #555; 
+      transition: background-color 0.3s;
+    }
+    .dropdown-item:hover { 
+      background-color: #555; 
+    }
+    .dropdown-item:last-child {
+      border-bottom: none;
+    }
+    .inbox-icon {
+      font-size: 1.6rem;
+    }
+
+    .inbox-container {
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 0 2rem;
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 1.5rem;
+      min-height: calc(100vh - 200px);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      height: fit-content;
+    }
+    .compose-btn {
+      width: 100%;
+      background: #2f4ba5;
+      color: white;
+      border: none;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+      margin-bottom: 1.5rem;
+      transition: background 0.2s;
+    }
+    .compose-btn:hover {
+      background: #1e3a8a;
+    }
+    .folder-list {
+      list-style: none;
+    }
+    .folder-item {
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.25rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .folder-item:hover {
+      background: #f3f4f6;
+    }
+    .folder-item.active {
+      background: #e8eefc;
+      color: #2f4ba5;
+      font-weight: 600;
+    }
+    .unread-count {
+      background: #2f4ba5;
+      color: white;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* Main Content */
+    .main-content {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Message List */
+    .message-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+    .message-item {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid #e5e7eb;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 1rem;
+    }
+    .message-item:hover {
+      background: #f9fafb;
+    }
+    .message-item.unread {
+      background: #f0f9ff;
+      font-weight: 600;
+    }
+    .message-item.selected {
+      background: #e8eefc;
+    }
+    .message-sender {
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 0.25rem;
+    }
+    .message-subject {
+      color: #333;
+      margin-bottom: 0.25rem;
+    }
+    .message-preview {
+      color: #666;
+      font-size: 0.9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .message-time {
+      color: #999;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    /* Message Detail */
+    .message-detail {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+    }
+    .message-detail.active {
+      display: flex;
+    }
+    .detail-header {
+      padding: 1.5rem;
+      border-bottom: 2px solid #e5e7eb;
+    }
+    .detail-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .action-btn {
+      padding: 0.5rem 1rem;
+      background: #f3f4f6;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+    .action-btn:hover {
+      background: #e5e7eb;
+    }
+    .detail-subject {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 0.75rem;
+    }
+    .detail-from {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #666;
+      margin-bottom: 0.25rem;
+    }
+    .detail-date {
+      color: #999;
+      font-size: 0.9rem;
+    }
+    .detail-body {
+      flex: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+      line-height: 1.6;
+      color: #333;
+    }
+
+    /* Compose Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.active {
+      display: flex;
+    }
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 700px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 {
+      font-size: 1.25rem;
+      color: #333;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #999;
+    }
+    .modal-body {
+      padding: 1.5rem;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .form-group {
+      margin-bottom: 1rem;
+    }
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.5rem;
+    }
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.75rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-family: Arial, sans-serif;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #2f4ba5;
+    }
+    .form-group textarea {
+      min-height: 250px;
+      resize: vertical;
+    }
+    .modal-footer {
+      padding: 1.5rem;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+    }
+    .btn-primary {
+      background: #2f4ba5;
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary:hover {
+      background: #1e3a8a;
+    }
+    .btn-secondary {
+      background: #f3f4f6;
+      color: #333;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-secondary:hover {
+      background: #e5e7eb;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #999;
+      padding: 3rem;
+      font-style: italic;
+    }
+
+    @media (max-width: 900px) {
+      .inbox-container {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: sticky;
+        top: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="index.html" class="logo">
+          <img src="public/nav_logo.png" alt="EduGator Logo" />
+        </a>
+      </div>
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="index.html" class="nav-link">Home</a></li>
+        <li class="nav-item">
+          <a href="#" class="nav-link">About</a>
+          <div class="dropdown">
+            <a href="about/about-grady.html" class="dropdown-item">Grady Walworth - Team Lead</a>
+            <a href="about/about-michael.html" class="dropdown-item">Michael Thompson - Github Lead</a>
+            <a href="about/about-tejas.html" class="dropdown-item">Tejas Rajan - Frontend Lead</a>
+            <a href="about/about-kameron.html" class="dropdown-item">Kameron Jacob - Frontend Developer</a>
+            <a href="about/about-chris.html" class="dropdown-item">Chris Chan - Backend Lead</a>
+            <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
+          </div>
+        </li>
+        <li class="nav-item"><a href="inbox.html" class="nav-link inbox-icon">✉</a></li>
+        <li class="nav-item"><a href="auth/login.html" class="nav-link">Login</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="inbox-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <button class="compose-btn" onclick="openCompose()">✉️ Compose</button>
+      <ul class="folder-list">
+        <li class="folder-item active" onclick="switchFolder('inbox')">
+          <span>📥 Inbox</span>
+          <span class="unread-count" id="inboxCount">3</span>
+        </li>
+        <li class="folder-item" onclick="switchFolder('sent')">
+          <span>📤 Sent</span>
+        </li>
+        <li class="folder-item" onclick="switchFolder('drafts')">
+          <span>📝 Drafts</span>
+        </li>
+        <li class="folder-item" onclick="switchFolder('trash')">
+          <span>🗑️ Trash</span>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Message List View -->
+      <div id="messageList" class="message-list">
+        <!-- Messages will be populated here -->
+      </div>
+
+      <!-- Message Detail View -->
+      <div id="messageDetail" class="message-detail">
+        <div class="detail-header">
+          <div class="detail-actions">
+            <button class="action-btn" onclick="closeDetail()">← Back</button>
+            <button class="action-btn" onclick="replyToMessage()">↩️ Reply</button>
+            <button class="action-btn" onclick="deleteMessage()">🗑️ Delete</button>
+          </div>
+          <h1 class="detail-subject" id="detailSubject"></h1>
+          <div class="detail-from">
+            <strong>From:</strong>
+            <span id="detailFrom"></span>
+          </div>
+          <div class="detail-date" id="detailDate"></div>
+        </div>
+        <div class="detail-body" id="detailBody"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Compose Modal -->
+  <div id="composeModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>New Message</h2>
+        <button class="close-btn" onclick="closeCompose()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="composeForm">
+          <div class="form-group">
+            <label for="to">To:</label>
+            <input type="email" id="to" placeholder="recipient@example.com" required>
+          </div>
+          <div class="form-group">
+            <label for="subject">Subject:</label>
+            <input type="text" id="subject" placeholder="Enter subject" required>
+          </div>
+          <div class="form-group">
+            <label for="body">Message:</label>
+            <textarea id="body" placeholder="Type your message here..." required></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeCompose()">Cancel</button>
+        <button class="btn-primary" onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Demo Messages Data
+    const DEMO_MESSAGES = {
+      inbox: [
+        {
+          id: 1,
+          from: "Dr. Sarah Johnson",
+          subject: "Session Confirmation - Data Structures",
+          preview: "Your session has been confirmed for November 15th at 2:00 PM in Library Room 204...",
+          body: "Hi there,\n\nYour tutoring session has been confirmed for November 15th at 2:00 PM in Library Room 204. Please bring your laptop and any questions you have about binary trees and sorting algorithms.\n\nLooking forward to our session!\n\nBest regards,\nDr. Sarah Johnson",
+          date: "2025-11-10T14:30:00",
+          unread: true
+        },
+        {
+          id: 2,
+          from: "EduGator Support",
+          subject: "Welcome to EduGator!",
+          preview: "Thank you for joining our tutoring platform. Here's how to get started...",
+          body: "Welcome to EduGator!\n\nWe're excited to have you on our platform. Here are some quick tips to get you started:\n\n1. Search for tutors by subject or name\n2. Book sessions directly through tutor profiles\n3. Rate and review your experiences\n4. Connect with tutors via messaging\n\nIf you have any questions, feel free to reach out to our support team.\n\nHappy learning!\nThe EduGator Team",
+          date: "2025-11-09T10:00:00",
+          unread: true
+        },
+        {
+          id: 3,
+          from: "Prof. Michael Chen",
+          subject: "Re: Question about Algorithm Complexity",
+          preview: "Thanks for your question! Let me explain Big O notation in more detail...",
+          body: "Hi,\n\nGreat question about algorithm complexity! Big O notation describes the worst-case scenario for time complexity. For example:\n\n- O(1): Constant time\n- O(log n): Logarithmic time\n- O(n): Linear time\n- O(n²): Quadratic time\n\nI've attached some practice problems that will help you understand these concepts better. We can also go over them in our next session if you'd like.\n\nLet me know if you need any clarification!\n\nBest,\nProf. Chen",
+          date: "2025-11-08T16:45:00",
+          unread: true
+        }
+        
+      ],
+      sent: [
+        {
+          id: 5,
+          from: "You",
+          to: "Dr. Sarah Johnson",
+          subject: "Request for Tutoring Session",
+          preview: "Hi Dr. Johnson, I would like to schedule a tutoring session...",
+          body: "Hi Dr. Johnson,\n\nI would like to schedule a tutoring session to help me understand binary search trees. I'm particularly struggling with balancing and rotation operations.\n\nWould you have any availability next week?\n\nThank you!",
+          date: "2025-11-05T14:30:00",
+          unread: false
+        }
+      ],
+      drafts: [],
+      trash: []
+    };
+
+    let currentFolder = 'inbox';
+    let selectedMessage = null;
+
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      const now = new Date();
+      const diff = now - date;
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      
+      if (days === 0) {
+        return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      } else if (days === 1) {
+        return 'Yesterday';
+      } else if (days < 7) {
+        return date.toLocaleDateString('en-US', { weekday: 'short' });
+      } else {
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+    }
+
+    function renderMessageList() {
+      const messages = DEMO_MESSAGES[currentFolder];
+      const listEl = document.getElementById('messageList');
+      
+      if (messages.length === 0) {
+        listEl.innerHTML = '<div class="empty-state">No messages in this folder</div>';
+        return;
+      }
+
+      listEl.innerHTML = messages.map(msg => `
+        <div class="message-item ${msg.unread ? 'unread' : ''}" onclick="openMessage(${msg.id})">
+          <div>
+            <div class="message-sender">${msg.from}</div>
+            <div class="message-subject">${msg.subject}</div>
+            <div class="message-preview">${msg.preview}</div>
+          </div>
+          <div class="message-time">${formatDate(msg.date)}</div>
+        </div>
+      `).join('');
+
+      // Update unread count
+      const unreadCount = messages.filter(m => m.unread).length;
+      const countEl = document.getElementById('inboxCount');
+      if (countEl) {
+        countEl.textContent = unreadCount;
+        countEl.style.display = unreadCount > 0 ? 'inline-block' : 'none';
+      }
+    }
+
+    function switchFolder(folder) {
+      currentFolder = folder;
+      
+      // Update active folder
+      document.querySelectorAll('.folder-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      event.target.closest('.folder-item').classList.add('active');
+
+      // Close detail view
+      closeDetail();
+      
+      // Render messages
+      renderMessageList();
+    }
+
+    function openMessage(id) {
+      const messages = DEMO_MESSAGES[currentFolder];
+      const message = messages.find(m => m.id === id);
+      
+      if (!message) return;
+
+      // Mark as read
+      message.unread = false;
+      
+      selectedMessage = message;
+
+      // Populate detail view
+      document.getElementById('detailSubject').textContent = message.subject;
+      document.getElementById('detailFrom').textContent = message.from;
+      document.getElementById('detailDate').textContent = new Date(message.date).toLocaleString();
+      document.getElementById('detailBody').textContent = message.body;
+
+      // Show detail, hide list
+      document.getElementById('messageList').style.display = 'none';
+      document.getElementById('messageDetail').classList.add('active');
+
+      // Re-render list to update unread status
+      renderMessageList();
+    }
+
+    function closeDetail() {
+      document.getElementById('messageList').style.display = 'block';
+      document.getElementById('messageDetail').classList.remove('active');
+      selectedMessage = null;
+    }
+
+    function openCompose() {
+      document.getElementById('composeModal').classList.add('active');
+    }
+
+    function closeCompose() {
+      document.getElementById('composeModal').classList.remove('active');
+      document.getElementById('composeForm').reset();
+    }
+
+    function replyToMessage() {
+      if (!selectedMessage) return;
+      
+      document.getElementById('to').value = selectedMessage.from;
+      document.getElementById('subject').value = 'Re: ' + selectedMessage.subject;
+      openCompose();
+    }
+
+    function deleteMessage() {
+      if (!selectedMessage) return;
+      
+      if (confirm('Are you sure you want to delete this message?')) {
+        const messages = DEMO_MESSAGES[currentFolder];
+        const index = messages.findIndex(m => m.id === selectedMessage.id);
+        
+        if (index > -1) {
+          messages.splice(index, 1);
+          closeDetail();
+          renderMessageList();
+        }
+      }
+    }
+
+    function sendMessage() {
+      const form = document.getElementById('composeForm');
+      
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
+      const to = document.getElementById('to').value;
+      const subject = document.getElementById('subject').value;
+      const body = document.getElementById('body').value;
+
+      // Add to sent folder
+      DEMO_MESSAGES.sent.unshift({
+        id: Date.now(),
+        from: 'You',
+        to: to,
+        subject: subject,
+        preview: body.substring(0, 100) + '...',
+        body: body,
+        date: new Date().toISOString(),
+        unread: false
+      });
+
+      alert('Message sent successfully!');
+      closeCompose();
+    }
+
+    // Initialize
+    renderMessageList();
+  </script>
+</body>
+</html>
