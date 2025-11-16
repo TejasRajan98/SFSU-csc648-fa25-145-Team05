@@ -8,6 +8,44 @@ const AUTH_API_URL = `${window.location.origin}/api/auth`;
 let currentUser = null;
 
 /**
+ * Get cached auth state from localStorage
+ * Only stores minimal data: isLoggedIn flag and user role
+ */
+function getCachedAuthState() {
+    try {
+        const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+        const userRole = localStorage.getItem('userRole');
+
+        if (isLoggedIn && userRole) {
+            // Return minimal user object for nav bar rendering
+            return { role: userRole };
+        }
+        return null;
+    } catch (error) {
+        console.error('Error reading cached auth state:', error);
+        return null;
+    }
+}
+
+/**
+ * Save minimal auth state to localStorage
+ * Only stores isLoggedIn flag and user role (for dashboard routing)
+ */
+function cacheAuthState(user) {
+    try {
+        if (user && user.role) {
+            localStorage.setItem('isLoggedIn', 'true');
+            localStorage.setItem('userRole', user.role);
+        } else {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('userRole');
+        }
+    } catch (error) {
+        console.error('Error caching auth state:', error);
+    }
+}
+
+/**
  * Check if user is logged in
  */
 async function checkAuthStatus() {
@@ -20,14 +58,17 @@ async function checkAuthStatus() {
             const data = await response.json();
             if (data.success && data.user) {
                 currentUser = data.user;
+                cacheAuthState(currentUser); // Cache minimal auth state
                 return currentUser;
             }
         }
         currentUser = null;
+        cacheAuthState(null); // Clear cache
         return null;
     } catch (error) {
         console.error('Auth check failed:', error);
         currentUser = null;
+        cacheAuthState(null); // Clear cache
         return null;
     }
 }
@@ -36,7 +77,6 @@ async function checkAuthStatus() {
  * Update navigation bar based on authentication status
  */
 async function updateNavBar() {
-    const user = await checkAuthStatus();
     const navMenu = document.querySelector('.nav-menu');
 
     if (!navMenu) return;
@@ -49,19 +89,40 @@ async function updateNavBar() {
 
     if (!loginNavItem) return;
 
-    if (user) {
-        // User is logged in - show Profile and Logout
-        updateNavBarLoggedIn(navMenu, loginNavItem, user);
-    } else {
-        // User is logged out - show Login only
-        updateNavBarLoggedOut(navMenu, loginNavItem);
+    // First, check cached auth state for instant update (no flicker)
+    const cachedAuthState = getCachedAuthState();
+    if (cachedAuthState) {
+        updateNavBarLoggedIn(navMenu, loginNavItem, cachedAuthState);
     }
+
+    // Then verify with API in the background
+    const user = await checkAuthStatus();
+
+    // Only update if the state changed (prevents unnecessary re-renders)
+    const isCurrentlyLoggedIn = !!cachedAuthState;
+    const shouldBeLoggedIn = !!user;
+
+    if (isCurrentlyLoggedIn !== shouldBeLoggedIn) {
+        // State changed - update nav bar
+        if (user) {
+            updateNavBarLoggedIn(navMenu, loginNavItem, user);
+        } else {
+            updateNavBarLoggedOut(navMenu, loginNavItem);
+        }
+    } else if (user && cachedAuthState && user.role !== cachedAuthState.role) {
+        // User is still logged in but role changed - update nav bar
+        updateNavBarLoggedIn(navMenu, loginNavItem, user);
+    }
+    // Otherwise, cached state is correct - no need to update again
 }
 
 /**
  * Update nav bar for logged-in state
  */
 function updateNavBarLoggedIn(navMenu, loginNavItem, user) {
+    // Update data-auth attribute for logged-in state
+    document.documentElement.setAttribute('data-auth', 'in');
+
     // Determine dashboard filename based on role
     let dashboardFilename = 'studentDashboard.html';
     if (user.role === 'Tutor') {
@@ -70,31 +131,32 @@ function updateNavBarLoggedIn(navMenu, loginNavItem, user) {
 
     // Create absolute URL to dashboard (works from any folder depth)
     const dashboardPath = `${window.location.origin}/${dashboardFilename}`;
+    const inboxPath = `${window.location.origin}/inbox.html`;
 
-    // Check if Profile link already exists
-    let profileNavItem = Array.from(navMenu.children).find(item => {
-        const link = item.querySelector('.nav-link');
-        return link && link.textContent.trim() === 'Profile';
-    });
+    // Update Inbox placeholder 
+    const inboxNavItem = document.getElementById('inbox-placeholder');
+    if (inboxNavItem) {
+        const inboxLink = inboxNavItem.querySelector('.nav-link');
+        if (inboxLink) {
+            inboxLink.href = inboxPath;
+        }
+    }
 
-    // Add Profile link if it doesn't exist
-    if (!profileNavItem) {
-        profileNavItem = document.createElement('li');
-        profileNavItem.className = 'nav-item';
-        profileNavItem.innerHTML = `<a href="${dashboardPath}" class="nav-link">Profile</a>`;
-        navMenu.insertBefore(profileNavItem, loginNavItem);
-    } else {
-        // Update existing profile link
+    // Update Profile placeholder 
+    const profileNavItem = document.getElementById('profile-placeholder');
+    if (profileNavItem) {
         const profileLink = profileNavItem.querySelector('.nav-link');
-        profileLink.href = dashboardPath;
+        if (profileLink) {
+            profileLink.href = dashboardPath;
+        }
     }
 
     // Change Login to Logout
+    loginNavItem.className = 'nav-item nav-auth-in';
     const logoutLink = loginNavItem.querySelector('.nav-link');
     logoutLink.textContent = 'Logout';
     logoutLink.href = '#';
 
-    // Remove old event listener by cloning and replacing
     const newLogoutLink = logoutLink.cloneNode(true);
     logoutLink.parentNode.replaceChild(newLogoutLink, logoutLink);
 
@@ -109,17 +171,13 @@ function updateNavBarLoggedIn(navMenu, loginNavItem, user) {
  * Update nav bar for logged-out state
  */
 function updateNavBarLoggedOut(navMenu, loginNavItem) {
-    // Remove Profile link if it exists
-    const profileNavItem = Array.from(navMenu.children).find(item => {
-        const link = item.querySelector('.nav-link');
-        return link && link.textContent.trim() === 'Profile';
-    });
+    // Update data-auth attribute for logged-out state (CSS will hide auth-in items)
+    document.documentElement.setAttribute('data-auth', 'out');
 
-    if (profileNavItem) {
-        profileNavItem.remove();
-    }
+    // No need to remove Inbox/Profile - they're permanent placeholders hidden by CSS
 
-    // Change Logout to Login
+    // Change Logout to Login and restore nav-auth-out class
+    loginNavItem.className = 'nav-item nav-auth-out';
     const loginLink = loginNavItem.querySelector('.nav-link');
     loginLink.textContent = 'Login';
 
@@ -142,8 +200,9 @@ async function handleLogout() {
         });
 
         if (response.ok) {
-            // Clear current user
+            // Clear current user and cache
             currentUser = null;
+            cacheAuthState(null);
 
             // Update nav bar to logged-out state
             await updateNavBar();
