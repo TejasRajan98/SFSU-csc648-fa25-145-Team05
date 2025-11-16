@@ -259,6 +259,17 @@
             display: none;
         }
 
+        .email-error {
+            color: #c62828;
+            font-size: 0.85rem;
+            margin-top: 0.3rem;
+            display: none;
+        }
+
+        .form-group input.invalid {
+            border-color: #c62828;
+        }
+
         @media (max-width: 900px) {
             .register-grid {
                 grid-template-columns: 1fr;
@@ -319,6 +330,7 @@
                     <div class="form-group">
                         <label for="student-email">SFSU Email</label>
                         <input type="email" id="student-email" name="email" placeholder="Enter your SFSU email" required>
+                        <div id="student-email-error" class="email-error">Email must end with @sfsu.edu or @mail.sfsu.edu</div>
                     </div>
 
                     <div class="form-group">
@@ -357,6 +369,7 @@
                     <div class="form-group">
                         <label for="tutor-email">SFSU Email</label>
                         <input type="email" id="tutor-email" name="email" placeholder="Enter your SFSU email" required>
+                        <div id="tutor-email-error" class="email-error">Email must end with @sfsu.edu or @mail.sfsu.edu</div>
                     </div>
 
                     <div class="form-group">
@@ -381,6 +394,7 @@
 
     <script>
         const API_URL = `${window.location.origin}/api/auth`;
+        const validEmailPattern = /^[A-Za-z0-9._%+-]+@(sfsu\.edu|mail\.sfsu\.edu)$/;
 
         // Helper function to show messages
         function showMessage(elementId, message, isError = false) {
@@ -394,6 +408,27 @@
             }, 5000);
         }
 
+        // Helper function to validate email domain
+        function validateEmailDomain(emailInput, errorElement) {
+            const email = emailInput.value.trim();
+
+            if (email === '') {
+                errorElement.style.display = 'none';
+                emailInput.classList.remove('invalid');
+                return true;
+            }
+
+            if (validEmailPattern.test(email)) {
+                errorElement.style.display = 'none';
+                emailInput.classList.remove('invalid');
+                return true;
+            } else {
+                errorElement.style.display = 'block';
+                emailInput.classList.add('invalid');
+                return false;
+            }
+        }
+
         // Helper function to parse full name
         function parseFullName(fullName) {
             const parts = fullName.trim().split(' ');
@@ -404,6 +439,30 @@
             const lastName = parts.slice(1).join(' ');
             return { firstName, lastName };
         }
+
+        // Email validation for student email
+        const studentEmailInput = document.getElementById('student-email');
+        const studentEmailError = document.getElementById('student-email-error');
+
+        studentEmailInput.addEventListener('input', () => {
+            validateEmailDomain(studentEmailInput, studentEmailError);
+        });
+
+        studentEmailInput.addEventListener('blur', () => {
+            validateEmailDomain(studentEmailInput, studentEmailError);
+        });
+
+        // Email validation for tutor email
+        const tutorEmailInput = document.getElementById('tutor-email');
+        const tutorEmailError = document.getElementById('tutor-email-error');
+
+        tutorEmailInput.addEventListener('input', () => {
+            validateEmailDomain(tutorEmailInput, tutorEmailError);
+        });
+
+        tutorEmailInput.addEventListener('blur', () => {
+            validateEmailDomain(tutorEmailInput, tutorEmailError);
+        });
 
         // Student registration form handler
         document.getElementById('student-form').addEventListener('submit', async (e) => {
@@ -417,6 +476,12 @@
             // Hide previous messages
             document.getElementById('student-error').style.display = 'none';
             document.getElementById('student-success').style.display = 'none';
+
+            // Validate email domain
+            if (!validateEmailDomain(studentEmailInput, studentEmailError)) {
+                studentEmailInput.focus();
+                return;
+            }
 
             // Validate passwords match
             if (password !== confirmPassword) {
@@ -484,6 +549,12 @@
             // Hide previous messages
             document.getElementById('tutor-error').style.display = 'none';
             document.getElementById('tutor-success').style.display = 'none';
+
+            // Validate email domain
+            if (!validateEmailDomain(tutorEmailInput, tutorEmailError)) {
+                tutorEmailInput.focus();
+                return;
+            }
 
             // Validate passwords match
             if (password !== confirmPassword) {
