@@ -4,13 +4,6 @@
   <meta charset="UTF-8" />
   <title>Calendar - EduGator</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <script>
-    // Check localStorage and set data-auth attribute immediately
-    (function() {
-      const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
-      document.documentElement.setAttribute('data-auth', isLoggedIn ? 'in' : 'out');
-    })();
-  </script>
   <style>
     * { 
       margin: 0; 
@@ -21,18 +14,18 @@
       font-family: Arial, sans-serif; 
       background-color: #f4f4f4; 
     }
-    nav {
-      background-color: #333;
+    nav { 
+      background-color: #333; 
+      padding: 1rem 0; 
     }
     .nav-container {
-      max-width: 1200px;
-      margin: 0 auto;
-      display: flex;
+      max-width: 1200px; 
+      margin: 0 auto; 
+      display: flex; 
       justify-content: space-between;
-      align-items: center;
-      padding: 0 2rem;
+      align-items: center; 
+      padding: 0 2rem; 
       gap: 2rem;
-      height: 70px;
     }
     .nav-left { 
       display: flex; 
@@ -46,156 +39,59 @@
       width: auto; 
       display: block; 
     }
-    .nav-menu {
-      list-style: none;
-      display: flex;
-      gap: 2rem;
-      align-items: center;
+    .nav-menu { 
+      list-style: none; 
+      display: flex; 
+      gap: 2rem; 
     }
-    .nav-item {
-      position: relative;
-      display: flex;
-      align-items: center;
+    .nav-item { 
+      position: relative; 
     }
     .nav-link {
-      color: white;
-      text-decoration: none;
-      padding: 0.5rem 1rem;
+      color: white; 
+      text-decoration: none; 
+      padding: 0.5rem 1rem; 
       border-radius: 4px;
       transition: background-color 0.3s;
-      display: flex;
-      align-items: center;
     }
-    /* Auth-based nav visibility */
-    .nav-auth-in {
-      display: none !important;
-    }
-    html[data-auth="in"] .nav-auth-in {
-      display: flex !important;
-    }
-    html[data-auth="in"] .nav-auth-out {
-      display: none !important;
-    }
-    html[data-auth="out"] .nav-auth-in {
-      display: none !important;
-    }
-    .inbox-icon {
-      font-size: 1.6rem;
-    }
-    .nav-link:hover {
-      background-color: #555;
+    .nav-link:hover { 
+      background-color: #555; 
     }
     .dropdown {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      background-color: #444;
+      position: absolute; 
+      top: 100%; 
+      left: 0; 
+      background-color: #444; 
       min-width: 200px;
-      border-radius: 4px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-      display: none;
+      border-radius: 4px; 
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+      display: none; 
       z-index: 1000;
     }
-    /* Change hover to a class that JS can control on mobile/desktop */
-    .nav-item:hover .dropdown, .dropdown-active {
-      display: block;
+    .nav-item:hover .dropdown { 
+      display: block; 
     }
     .dropdown-item {
-      display: block;
-      color: white;
-      text-decoration: none;
+      display: block; 
+      color: white; 
+      text-decoration: none; 
       padding: 0.75rem 1rem;
-      border-bottom: 1px solid #555;
+      border-bottom: 1px solid #555; 
       transition: background-color 0.3s;
     }
-    .dropdown-item:hover {
-      background-color: #555;
+    .dropdown-item:hover { 
+      background-color: #555; 
     }
-    .dropdown-item:last-child {
-      border-bottom: none;
+    .dropdown-item:last-child { 
+      border-bottom: none; 
     }
-    /* Responsive Navbar Styles */
-    .menu-toggle {
-      display: none; /* Hide toggle button on desktop */
-      background: none;
-      border: none;
-      color: white;
-      font-size: 1.5rem;
-      cursor: pointer;
-      z-index: 1001; /* Ensure it's above the menu when open */
-      padding: 0;
-      width: 30px; /* Define button size */
-      height: 25px;
-      position: relative; /* For absolute positioning of bars */
-    }
-    /* Style for the hamburger bars */
-    .menu-toggle span {
-      display: block;
-      width: 30px;
-      height: 3px;
-      margin: 5px 0;
-      background-color: white;
-      transition: all 0.4s ease-in-out;
-      border-radius: 2px;
-    }
-    /* Transformation for the 'X' shape when menu is active */
-    .menu-toggle.active .bar1 {
-      transform: translate(0, 8px) rotate(-45deg);
-    }
-    .menu-toggle.active .bar2 {
-      opacity: 0;
-    }
-    .menu-toggle.active .bar3 {
-      transform: translate(0, -8px) rotate(45deg);
-    }
-    @media (max-width: 720px) {
-      .menu-toggle {
-        display: block; /* Show toggle button on mobile */
-      }
-      .nav-menu {
-        display: none; /* Hide menu by default on mobile */
-        flex-direction: column;
-        width: 100%;
-        position: absolute;
-        top: 68px; /* Position right below the nav bar */
-        left: 0;
-        background-color: #333;
-        box-shadow: 0 4px 6px rgba(0,0,0,.1);
-        padding: 1rem 0;
-        gap: 0;
-      }
-      .nav-menu.active {
-        display: flex; /* Show menu when active class is present */
-      }
-      .nav-item {
-        width: 100%;
-      }
-      .nav-link {
-        display: block;
-        padding: 0.75rem 2rem;
-        text-align: left;
-      }
-      .dropdown {
-        position: static; /* Change dropdown position for mobile */
-        width: 100%;
-        background-color: #444;
-        box-shadow: none;
-        border-radius: 0;
-        /* Ensure dropdown only shows with JS class on mobile */
-        display: none !important;
-      }
-      .dropdown-active.dropdown {
-        display: block !important;
-      }
-      .dropdown-item {
-        padding: 0.75rem 3rem; /* Indent dropdown items */
-      }
-    }
+
     .page {
       max-width: 1200px; 
       margin: 2rem auto; 
       padding: 0 2rem;
     }
+
     .calendar-header {
       background: white;
       border-radius: 12px;
@@ -235,6 +131,7 @@
     .today-btn:hover {
       background: #059669;
     }
+
     .calendar-grid {
       background: white;
       border-radius: 12px;
@@ -429,6 +326,7 @@
       padding: 2rem;
       font-style: italic;
     }
+
     .legend {
       display: flex;
       gap: 2rem;
@@ -455,6 +353,7 @@
       background: #fef3c7;
       border-left-color: #f59e0b;
     }
+
     @media (max-width: 768px) {
       .calendar-header {
         flex-direction: column;
@@ -480,13 +379,11 @@
           <img src="public/nav_logo.png" alt="EduGator Logo" />
         </a>
       </div>
-      <ul class="nav-menu" id="navMenu">
+      <ul class="nav-menu">
         <li class="nav-item"><a href="index.html" class="nav-link">Home</a></li>
         <li class="nav-item">
-          <!-- Added ID to the about link -->
-          <a href="#" class="nav-link" id="aboutLink">About</a>
-          <!-- Added ID to the dropdown -->
-          <div class="dropdown" id="aboutDropdown">
+          <a href="#" class="nav-link">About</a>
+          <div class="dropdown">
             <a href="about/about-grady.html" class="dropdown-item">Grady Walworth - Team Lead</a>
             <a href="about/about-michael.html" class="dropdown-item">Michael Thompson - Github Lead</a>
             <a href="about/about-tejas.html" class="dropdown-item">Tejas Rajan - Frontend Lead</a>
@@ -495,15 +392,8 @@
             <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
           </div>
         </li>
-        <li class="nav-item nav-auth-in" id="inbox-placeholder"><a href="inbox.html" class="nav-link inbox-icon">✉</a></li>
-        <li class="nav-item nav-auth-in" id="profile-placeholder"><a href="studentDashboard.html" class="nav-link">Profile</a></li>
-        <li class="nav-item nav-auth-out"><a href="auth/login.html" class="nav-link">Login</a></li>
+        <li class="nav-item"><a href="auth/login.html" class="nav-link">Login</a></li>
       </ul>
-      <button class="menu-toggle" id="menuToggle" aria-label="Open menu">
-        <span class="bar1"></span>
-        <span class="bar2"></span>
-        <span class="bar3"></span>
-      </button>
     </div>
   </nav>
 
@@ -783,6 +673,7 @@
             <p class="session-meta"><strong>Time:</strong> ${formatTime(session.time)} (${session.duration} min)</p>
             <p class="session-meta"><strong>Location:</strong> ${session.location}</p>
             ${session.capacity ? `<p class="session-meta"><strong>Capacity:</strong> ${session.enrolled}/${session.capacity} enrolled</p>` : ''}
+            <button class="book-button" onclick="window.location.href='session.html?id=${session.id}'">View Session Details</button>
             <button class="book-button" onclick="bookSession(${session.id})">Book This Session</button>
           </div>
         `).join('');
@@ -818,35 +709,5 @@
     // Initialize calendar
     renderCalendar();
   </script>
-
-  <script>
-    // Navbar Toggle JavaScript
-    const menuToggle = document.getElementById('menuToggle');
-    const navMenu = document.getElementById('navMenu');
-    const aboutLink = document.getElementById('aboutLink');
-    const aboutDropdown = document.getElementById('aboutDropdown');
-
-    // Main menu toggle
-    menuToggle.addEventListener('click', () => {
-      // Toggle 'active' class on both the menu and the button
-      navMenu.classList.toggle('active');
-      menuToggle.classList.toggle('active');
-
-      // Ensure the dropdown closes when the main menu is toggled
-      aboutDropdown.classList.remove('dropdown-active');
-    });
-
-    // Dropdown toggle for "About" link (on mobile)
-    aboutLink.addEventListener('click', (e) => {
-      // Check if we are on a mobile view (using a simple screen width check or similar logic)
-      if (window.innerWidth <= 720) {
-        e.preventDefault(); // Prevent the link from navigating immediately
-        aboutDropdown.classList.toggle('dropdown-active');
-      }
-    });
-  </script>
-
-  <!-- Auth utility for managing login state and nav bar -->
-  <script src="js/auth.js"></script>
 </body>
 </html>
