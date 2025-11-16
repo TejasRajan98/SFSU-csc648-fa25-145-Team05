@@ -673,12 +673,17 @@
     // Handle back button to preserve search results
     document.getElementById('backButton').addEventListener('click', (e) => {
       e.preventDefault();
+
+      const params = new URLSearchParams(window.location.search);
+      const returnParams = params.get('returnParams');
+
       // Check if there's history to go back to
       if (document.referrer.includes('search.html') || window.history.length > 1) {
         window.history.back();
       } else {
-        // Fallback to search page if no history
-        window.location.href = 'search.html';
+        // Fallback to search page with preserved search parameters
+        const searchUrl = returnParams ? 'search.html' + decodeURIComponent(returnParams) : 'search.html';
+        window.location.href = searchUrl;
       }
     });
 

@@ -471,7 +471,7 @@
 
           sessions.forEach(session => {
             const card = document.createElement("div");
-            card.className = "card";
+            card.className = "card clickable";
             card.innerHTML = `
               <h3>${session.tutor_name}</h3>
               ${session.subjects.map(s => `<span class="pill">${s}</span>`).join(' ')}
@@ -481,6 +481,10 @@
               <p class="meta rating"><strong>Tutor Rating:</strong> ${star(session.tutor_rating)}</p>
               ${session.location_details ? `<p class="meta"><strong>Location:</strong> ${session.location_details}</p>` : ''}
             `;
+            card.addEventListener('click', () => {
+              const searchParams = window.location.search;
+              window.location.href = `session.html?id=${session.session_id || session.id || ''}&source=search&returnParams=${encodeURIComponent(searchParams)}`;
+            });
             sessionsGrid.appendChild(card);
           });
         } else {
@@ -502,7 +506,8 @@
               <p class="meta rating"><strong>Rating:</strong> ${star(tutor.rating)}</p>
             `;
             card.addEventListener('click', () => {
-              window.location.href = `tutorProfile.html?id=${tutor.tutor_id || tutor.id || ''}`;
+              const searchParams = window.location.search;
+              window.location.href = `tutorProfile.html?id=${tutor.tutor_id || tutor.id || ''}&returnParams=${encodeURIComponent(searchParams)}`;
             });
             tutorsGrid.appendChild(card);
           });

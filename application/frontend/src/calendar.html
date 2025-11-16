@@ -673,7 +673,7 @@
             <p class="session-meta"><strong>Time:</strong> ${formatTime(session.time)} (${session.duration} min)</p>
             <p class="session-meta"><strong>Location:</strong> ${session.location}</p>
             ${session.capacity ? `<p class="session-meta"><strong>Capacity:</strong> ${session.enrolled}/${session.capacity} enrolled</p>` : ''}
-            <button class="book-button" onclick="window.location.href='session.html?id=${session.id}'">View Session Details</button>
+            <button class="book-button" onclick="window.location.href='session.html?id=${session.id}&source=calendar'">View Session Details</button>
             <button class="book-button" onclick="bookSession(${session.id})">Book This Session</button>
           </div>
         `).join('');

@@ -403,7 +403,7 @@
 
   <main class="page">
     <div class="breadcrumbs">
-      <a href="calendar.html">← Back to Calendar</a>
+      <a href="#" id="backButton">← Back</a>
     </div>
 
     <div id="loading" class="loading">Loading session details...</div>
@@ -631,6 +631,29 @@
       return params.get('id');
     }
 
+    function setupBackButton() {
+      const params = new URLSearchParams(window.location.search);
+      const source = params.get('source');
+      const returnParams = params.get('returnParams');
+      const backButton = document.getElementById('backButton');
+
+      const sourceConfig = {
+        'search': { text: '← Back to Search', url: 'search.html' },
+        'calendar': { text: '← Back to Calendar', url: 'calendar.html' },
+        'dashboard': { text: '← Back to Dashboard', url: 'studentDashboard.html' }
+      };
+
+      const config = sourceConfig[source] || { text: '← Back to Calendar', url: 'calendar.html' };
+
+      let finalUrl = config.url;
+      if (source === 'search' && returnParams) {
+        finalUrl += decodeURIComponent(returnParams);
+      }
+
+      backButton.textContent = config.text;
+      backButton.href = finalUrl;
+    }
+
     function formatDate(dateStr) {
       const date = new Date(dateStr + 'T00:00:00');
       return date.toLocaleDateString('en-US', { 
@@ -792,7 +815,8 @@
       displaySession(session);
     }
 
-    // Load session on page load
+    // Setup back button and load session on page load
+    setupBackButton();
     loadSession();
   </script>
 
