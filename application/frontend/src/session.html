@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Session Details - EduGator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (function() {
+      const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+      document.documentElement.setAttribute('data-auth', isLoggedIn ? 'in' : 'out');
+    })();
+  </script>
+  <style>
+    * { 
+      margin: 0; 
+      padding: 0; 
+      box-sizing: border-box; 
+    }
+    body { 
+      font-family: Arial, sans-serif; 
+      background-color: #f4f4f4; 
+    }
+    nav {
+      background-color: #333;
+    }
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2rem;
+      gap: 2rem;
+      height: 70px;
+    }
+    .nav-left { 
+      display: flex; 
+      align-items: center; 
+      gap: 2rem; 
+      flex: 1;
+      min-height: 38px;
+    }
+    .logo img { 
+      height: 30px; 
+      width: auto; 
+      display: block; 
+    }
+    .nav-menu {
+      list-style: none;
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .nav-link {
+      color: white;
+      text-decoration: none;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      transition: background-color 0.3s;
+      display: flex;
+      align-items: center;
+    }
+    .nav-auth-in {
+      display: none !important;
+    }
+    html[data-auth="in"] .nav-auth-in {
+      display: flex !important;
+    }
+    html[data-auth="in"] .nav-auth-out {
+      display: none !important;
+    }
+    html[data-auth="out"] .nav-auth-in {
+      display: none !important;
+    }
+    .inbox-icon {
+      font-size: 1.6rem;
+    }
+    .nav-link:hover {
+      background-color: #555;
+    }
+    .dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      background-color: #444;
+      min-width: 200px;
+      border-radius: 4px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      display: none;
+      z-index: 1000;
+    }
+    .nav-item:hover .dropdown, .dropdown-active {
+      display: block;
+    }
+    .dropdown-item {
+      display: block;
+      color: white;
+      text-decoration: none;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #555;
+      transition: background-color 0.3s;
+    }
+    .dropdown-item:hover {
+      background-color: #555;
+    }
+    .dropdown-item:last-child {
+      border-bottom: none;
+    }
+
+    .page {
+      max-width: 1200px; 
+      margin: 2rem auto; 
+      padding: 0 2rem;
+    }
+    .breadcrumbs {
+      display: flex; 
+      align-items: center; 
+      gap: .75rem; 
+      margin-bottom: 1.5rem;
+    }
+    .breadcrumbs a {
+      color: #333; 
+      text-decoration: none; 
+      background: #eaeaea; 
+      padding: .4rem .7rem;
+      border-radius: .5rem; 
+      transition: background .2s;
+    }
+    .breadcrumbs a:hover { 
+      background: #d9d9d9; 
+    }
+
+    .session-header {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      margin-bottom: 2rem;
+    }
+    .session-type-badge {
+      display: inline-block;
+      background: #2f4ba5;
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-transform: capitalize;
+      margin-bottom: 1rem;
+    }
+    .session-type-badge.one-on-one {
+      background: #f59e0b;
+    }
+    .session-title {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 0.5rem;
+    }
+    .session-subtitle {
+      font-size: 1.1rem;
+      color: #666;
+      margin-bottom: 1.5rem;
+    }
+    .status-badge {
+      display: inline-block;
+      background: #10b981;
+      color: white;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .session-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    .main-info {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .info-section {
+      margin-bottom: 2rem;
+    }
+    .info-section:last-child {
+      margin-bottom: 0;
+    }
+    .info-section h2 {
+      font-size: 1.25rem;
+      color: #333;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid #f0f0f0;
+    }
+    .info-item {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+      gap: 1rem;
+    }
+    .info-icon {
+      font-size: 1.5rem;
+      color: #2f4ba5;
+      min-width: 30px;
+    }
+    .info-content {
+      flex: 1;
+    }
+    .info-label {
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 0.25rem;
+    }
+    .info-value {
+      color: #666;
+      line-height: 1.6;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .tutor-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .tutor-card h3 {
+      font-size: 1.1rem;
+      color: #333;
+      margin-bottom: 1rem;
+    }
+    .tutor-profile {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .tutor-avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #e8eefc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #2f4ba5;
+    }
+    .tutor-info {
+      flex: 1;
+    }
+    .tutor-name {
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 0.25rem;
+    }
+    .tutor-rating {
+      color: #f59e0b;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .view-profile-btn {
+      width: 100%;
+      padding: 0.75rem;
+      background: #f3f4f6;
+      color: #333;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .view-profile-btn:hover {
+      background: #e5e7eb;
+    }
+
+    .action-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .capacity-info {
+      background: #f9fafb;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+    .capacity-text {
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 0.5rem;
+    }
+    .capacity-numbers {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #333;
+    }
+    .book-button {
+      width: 100%;
+      padding: 1rem;
+      background: #2f4ba5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-bottom: 1rem;
+    }
+    .book-button:hover {
+      background: #1e3a8a;
+    }
+    .book-button.booked {
+      background: #10b981;
+    }
+    .book-button.booked:hover {
+      background: #059669;
+    }
+    .cancel-button {
+      width: 100%;
+      padding: 0.75rem;
+      background: #f3f4f6;
+      color: #ef4444;
+      border: 2px solid #ef4444;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .cancel-button:hover {
+      background: #fef2f2;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 3rem;
+      color: #666;
+    }
+    .error-state {
+      background: white;
+      border-radius: 12px;
+      padding: 3rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .error-state p {
+      color: #ef4444;
+      font-size: 1.1rem;
+    }
+
+    @media (max-width: 768px) {
+      .session-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="index.html" class="logo">
+          <img src="public/nav_logo.png" alt="EduGator Logo" />
+        </a>
+      </div>
+      <ul class="nav-menu" id="navMenu">
+        <li class="nav-item"><a href="index.html" class="nav-link">Home</a></li>
+        <li class="nav-item">
+          <a href="#" class="nav-link" id="aboutLink">About</a>
+          <div class="dropdown" id="aboutDropdown">
+            <a href="about/about-grady.html" class="dropdown-item">Grady Walworth - Team Lead</a>
+            <a href="about/about-michael.html" class="dropdown-item">Michael Thompson - Github Lead</a>
+            <a href="about/about-tejas.html" class="dropdown-item">Tejas Rajan - Frontend Lead</a>
+            <a href="about/about-kameron.html" class="dropdown-item">Kameron Jacob - Frontend Developer</a>
+            <a href="about/about-chris.html" class="dropdown-item">Chris Chan - Backend Lead</a>
+            <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
+          </div>
+        </li>
+        <li class="nav-item nav-auth-in"><a href="inbox.html" class="nav-link inbox-icon">✉</a></li>
+        <li class="nav-item nav-auth-in"><a href="studentDashboard.html" class="nav-link">Profile</a></li>
+        <li class="nav-item nav-auth-out"><a href="auth/login.html" class="nav-link">Login</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="page">
+    <div class="breadcrumbs">
+      <a href="#" id="backButton">← Back</a>
+    </div>
+
+    <div id="loading" class="loading">Loading session details...</div>
+    <div id="errorState" class="error-state" style="display:none;">
+      <p></p>
+    </div>
+
+    <div id="sessionContent" style="display:none;">
+      <div class="session-header">
+        <div class="session-type-badge" id="sessionTypeBadge"></div>
+        <h1 class="session-title" id="sessionTitle"></h1>
+        <p class="session-subtitle" id="sessionSubtitle"></p>
+        <span class="status-badge" id="statusBadge"></span>
+      </div>
+
+      <div class="session-grid">
+        <div class="main-info">
+          <div class="info-section">
+            <h2>📅 Session Details</h2>
+            <div class="info-item">
+              <div class="info-icon">📆</div>
+              <div class="info-content">
+                <div class="info-label">Date</div>
+                <div class="info-value" id="sessionDate"></div>
+              </div>
+            </div>
+            <div class="info-item">
+              <div class="info-icon">🕐</div>
+              <div class="info-content">
+                <div class="info-label">Time</div>
+                <div class="info-value" id="sessionTime"></div>
+              </div>
+            </div>
+            <div class="info-item">
+              <div class="info-icon">⏱️</div>
+              <div class="info-content">
+                <div class="info-label">Duration</div>
+                <div class="info-value" id="sessionDuration"></div>
+              </div>
+            </div>
+            <div class="info-item">
+              <div class="info-icon">📍</div>
+              <div class="info-content">
+                <div class="info-label">Location</div>
+                <div class="info-value" id="sessionLocation"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-section">
+            <h2>📚 Subject Information</h2>
+            <div class="info-item">
+              <div class="info-icon">📖</div>
+              <div class="info-content">
+                <div class="info-label">Subject</div>
+                <div class="info-value" id="sessionSubject"></div>
+              </div>
+            </div>
+            <div class="info-item">
+              <div class="info-icon">ℹ️</div>
+              <div class="info-content">
+                <div class="info-label">Session Type</div>
+                <div class="info-value" id="sessionTypeText"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar">
+          <div class="tutor-card">
+            <h3>Your Tutor</h3>
+            <div class="tutor-profile">
+              <div class="tutor-avatar" id="tutorAvatar"></div>
+              <div class="tutor-info">
+                <div class="tutor-name" id="tutorName"></div>
+                <div class="tutor-rating" id="tutorRating"></div>
+              </div>
+            </div>
+            <button class="view-profile-btn" onclick="viewTutorProfile()">View Full Profile</button>
+          </div>
+
+          <div class="action-card">
+            <div id="capacityInfo" style="display:none;">
+              <div class="capacity-info">
+                <div class="capacity-text">Available Spots</div>
+                <div class="capacity-numbers" id="capacityNumbers"></div>
+              </div>
+            </div>
+            <button class="book-button" id="bookButton" onclick="toggleBooking()">Book This Session</button>
+            <button class="cancel-button" id="cancelButton" style="display:none;" onclick="cancelBooking()">Cancel Booking</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ===== DEMO DATA STARTS HERE =====
+
+    // SET THIS TO FALSE TO USE THE REAL API DATA
+    const DEMO_MODE = true;
+
+    // Demo session data (matching calendar data)
+    const DEMO_SESSIONS = {
+      1: {
+        id: 1,
+        tutor: "Dr. Sarah Johnson",
+        tutorId: 1,
+        tutorRating: 4.8,
+        date: "2025-11-15",
+        time: "14:00",
+        duration: 60,
+        type: "one_on_one",
+        subject: "Data Structures",
+        location: "Library Room 204",
+        status: "available"
+      },
+      2: {
+        id: 2,
+        tutor: "Dr. Sarah Johnson",
+        tutorId: 1,
+        tutorRating: 4.8,
+        date: "2025-11-15",
+        time: "16:00",
+        duration: 60,
+        type: "open",
+        subject: "Algorithms",
+        location: "Study Hall B",
+        capacity: 8,
+        enrolled: 5,
+        status: "available"
+      },
+      3: {
+        id: 3,
+        tutor: "Prof. Michael Chen",
+        tutorId: 2,
+        tutorRating: 4.9,
+        date: "2025-11-18",
+        time: "10:00",
+        duration: 90,
+        type: "open",
+        subject: "Python Programming",
+        location: "Computer Lab 3",
+        capacity: 15,
+        enrolled: 12,
+        status: "available"
+      },
+      4: {
+        id: 4,
+        tutor: "Dr. Sarah Johnson",
+        tutorId: 1,
+        tutorRating: 4.8,
+        date: "2025-11-18",
+        time: "14:30",
+        duration: 60,
+        type: "one_on_one",
+        subject: "Machine Learning",
+        location: "Online via Zoom",
+        status: "available"
+      },
+      5: {
+        id: 5,
+        tutor: "Prof. Emily Rodriguez",
+        tutorId: 3,
+        tutorRating: 4.7,
+        date: "2025-11-20",
+        time: "13:00",
+        duration: 120,
+        type: "open",
+        subject: "Web Development",
+        location: "Tech Building Room 105",
+        capacity: 10,
+        enrolled: 7,
+        status: "available"
+      },
+      6: {
+        id: 6,
+        tutor: "Dr. James Wilson",
+        tutorId: 4,
+        tutorRating: 4.6,
+        date: "2025-11-22",
+        time: "15:00",
+        duration: 60,
+        type: "one_on_one",
+        subject: "Calculus",
+        location: "Math Building 201",
+        status: "available"
+      },
+      7: {
+        id: 7,
+        tutor: "Prof. Michael Chen",
+        tutorId: 2,
+        tutorRating: 4.9,
+        date: "2025-11-25",
+        time: "11:00",
+        duration: 90,
+        type: "open",
+        subject: "Database Design",
+        location: "Computer Lab 2",
+        capacity: 12,
+        enrolled: 9,
+        status: "available"
+      },
+      8: {
+        id: 8,
+        tutor: "Dr. Sarah Johnson",
+        tutorId: 1,
+        tutorRating: 4.8,
+        date: "2025-11-27",
+        time: "10:00",
+        duration: 60,
+        type: "one_on_one",
+        subject: "Discrete Math",
+        location: "Library Room 204",
+        status: "available"
+      }
+    };
+    // ===== END DEMO DATA =====
+
+    let isBooked = false;
+    let currentSession = null;
+
+    function getSessionId() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('id');
+    }
+
+    function setupBackButton() {
+      const params = new URLSearchParams(window.location.search);
+      const source = params.get('source');
+      const returnParams = params.get('returnParams');
+      const backButton = document.getElementById('backButton');
+
+      const sourceConfig = {
+        'search': { text: '← Back to Search', url: 'search.html' },
+        'calendar': { text: '← Back to Calendar', url: 'calendar.html' },
+        'dashboard': { text: '← Back to Dashboard', url: 'studentDashboard.html' }
+      };
+
+      const config = sourceConfig[source] || { text: '← Back to Calendar', url: 'calendar.html' };
+
+      let finalUrl = config.url;
+      if (source === 'search' && returnParams) {
+        finalUrl += decodeURIComponent(returnParams);
+      }
+
+      backButton.textContent = config.text;
+      backButton.href = finalUrl;
+    }
+
+    function formatDate(dateStr) {
+      const date = new Date(dateStr + 'T00:00:00');
+      return date.toLocaleDateString('en-US', { 
+        weekday: 'long', 
+        month: 'long', 
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    function formatTime(time) {
+      const [hours, minutes] = time.split(':');
+      const hour = parseInt(hours);
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const displayHour = hour % 12 || 12;
+      return `${displayHour}:${minutes} ${ampm}`;
+    }
+
+    function showError(message) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('sessionContent').style.display = 'none';
+      const errorState = document.getElementById('errorState');
+      errorState.style.display = 'block';
+      errorState.querySelector('p').textContent = message;
+    }
+
+    function displaySession(session) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('sessionContent').style.display = 'block';
+
+      // Header
+      const typeBadge = document.getElementById('sessionTypeBadge');
+      typeBadge.textContent = session.type.replace(/_/g, ' ');
+      typeBadge.className = `session-type-badge ${session.type}`;
+
+      document.getElementById('sessionTitle').textContent = session.subject;
+      document.getElementById('sessionSubtitle').textContent = `with ${session.tutor}`;
+      document.getElementById('statusBadge').textContent = session.status;
+
+      // Details
+      document.getElementById('sessionDate').textContent = formatDate(session.date);
+      document.getElementById('sessionTime').textContent = formatTime(session.time);
+      document.getElementById('sessionDuration').textContent = `${session.duration} minutes`;
+      document.getElementById('sessionLocation').textContent = session.location;
+      document.getElementById('sessionSubject').textContent = session.subject;
+      document.getElementById('sessionTypeText').textContent = 
+        session.type === 'one_on_one' ? 'One-on-One Session' : 'Open Group Session';
+
+      // Tutor info
+      document.getElementById('tutorAvatar').textContent = session.tutor.charAt(0);
+      document.getElementById('tutorName').textContent = session.tutor;
+      document.getElementById('tutorRating').textContent = `⭐ ${session.tutorRating.toFixed(1)}`;
+
+      // Capacity (for open sessions)
+      if (session.capacity) {
+        const capacityInfo = document.getElementById('capacityInfo');
+        capacityInfo.style.display = 'block';
+        const spotsLeft = session.capacity - session.enrolled;
+        document.getElementById('capacityNumbers').textContent = 
+          `${spotsLeft} / ${session.capacity}`;
+      }
+    }
+
+    function toggleBooking() {
+      isBooked = !isBooked;
+      const bookButton = document.getElementById('bookButton');
+      const cancelButton = document.getElementById('cancelButton');
+
+      if (isBooked) {
+        bookButton.textContent = '✓ Booked';
+        bookButton.classList.add('booked');
+        cancelButton.style.display = 'block';
+        
+        // Update capacity if it's a group session
+        if (currentSession.capacity) {
+          currentSession.enrolled += 1;
+          const spotsLeft = currentSession.capacity - currentSession.enrolled;
+          document.getElementById('capacityNumbers').textContent = 
+            `${spotsLeft} / ${currentSession.capacity}`;
+        }
+      } else {
+        bookButton.textContent = 'Book This Session';
+        bookButton.classList.remove('booked');
+        cancelButton.style.display = 'none';
+      }
+    }
+
+    function cancelBooking() {
+      if (confirm('Are you sure you want to cancel your booking?')) {
+        if (currentSession.capacity) {
+          currentSession.enrolled -= 1;
+          const spotsLeft = currentSession.capacity - currentSession.enrolled;
+          document.getElementById('capacityNumbers').textContent = 
+            `${spotsLeft} / ${currentSession.capacity}`;
+        }
+        
+        isBooked = false;
+        document.getElementById('bookButton').textContent = 'Book This Session';
+        document.getElementById('bookButton').classList.remove('booked');
+        document.getElementById('cancelButton').style.display = 'none';
+      }
+    }
+
+    function viewTutorProfile() {
+      if (currentSession) {
+        window.location.href = `tutorProfile.html?id=${currentSession.tutorId}`;
+      }
+    }
+
+    function loadSession() {
+      const sessionId = getSessionId();
+
+      // Use demo data if in demo mode
+      if (DEMO_MODE) {
+        setTimeout(() => {
+          if (!sessionId) {
+            showError('No session ID provided. Please select a session from the calendar.');
+            return;
+          }
+
+          const session = DEMO_SESSIONS[sessionId];
+          if (!session) {
+            showError('Session not found. It may have been cancelled or removed.');
+            return;
+          }
+
+          currentSession = session;
+          displaySession(session);
+        }, 500);
+        return;
+      }
+
+      // Real API fetching
+      if (!sessionId) {
+        showError('No session ID provided. Please select a session from the calendar.');
+        return;
+      }
+
+      // TODO: Replace with actual API call
+      // Example: fetch(`/api/sessions/${sessionId}`)
+      //   .then(response => response.json())
+      //   .then(session => {
+      //     currentSession = session;
+      //     displaySession(session);
+      //   })
+      //   .catch(error => {
+      //     console.error('Error loading session:', error);
+      //     showError('Failed to load session details.');
+      //   });
+
+      // For now, fallback to demo data
+      const session = DEMO_SESSIONS[sessionId];
+      if (!session) {
+        showError('Session not found. It may have been cancelled or removed.');
+        return;
+      }
+
+      currentSession = session;
+      displaySession(session);
+    }
+
+    // Setup back button and load session on page load
+    setupBackButton();
+    loadSession();
+  </script>
+
+  <script src="js/auth.js"></script>
+</body>
+</html>

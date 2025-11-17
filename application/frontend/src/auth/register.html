@@ -18,7 +18,6 @@
 
         nav {
             background-color: #333;
-            padding: 1rem 0;
         }
 
         .nav-container {
@@ -29,6 +28,7 @@
             align-items: center;
             padding: 0 2rem;
             gap: 2rem;
+            height: 70px;
         }
 
         .nav-left {
@@ -36,6 +36,7 @@
             align-items: center;
             gap: 2rem;
             flex: 1;
+            min-height: 38px;
         }
 
         .logo img {
@@ -48,10 +49,13 @@
             list-style: none;
             display: flex;
             gap: 2rem;
+            align-items: center;
         }
 
         .nav-item {
             position: relative;
+            display: flex;
+            align-items: center;
         }
 
         .nav-link {
@@ -60,6 +64,8 @@
             padding: 0.5rem 1rem;
             border-radius: 4px;
             transition: background-color 0.3s;
+            display: flex;
+            align-items: center;
         }
 
         .nav-link:hover {
@@ -99,53 +105,30 @@
             border-bottom: none;
         }
 
-        .nav-search-box {
-            display: flex;
-            gap: 0.5rem;
-            flex: 1;
-            max-width: 400px;
-        }
-
-        .nav-search-input {
-            flex: 1;
-            padding: 0.5rem 0.75rem;
-            font-size: 0.9rem;
-            border: 2px solid #555;
-            border-radius: 4px;
-            outline: none;
-            background-color: #444;
-            color: white;
-            transition: border-color 0.3s;
-        }
-
-        .nav-search-input::placeholder {
-            color: #aaa;
-        }
-
-        .nav-search-input:focus {
-            border-color: #777;
-            background-color: #555;
-        }
-
-        .nav-search-button {
-            padding: 0.5rem 1rem;
-            font-size: 0.9rem;
-            background-color: #555;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: background-color 0.3s;
-        }
-
-        .nav-search-button:hover {
-            background-color: #777;
-        }
-
         .main-content {
-            max-width: 500px;
+            max-width: 1200px;
             margin: 3rem auto;
             padding: 0 2rem;
+        }
+
+        .page-title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+
+        .page-subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 3rem;
+            font-size: 1rem;
+        }
+
+        .register-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
         }
 
         .register-container {
@@ -155,21 +138,38 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         }
 
-        .register-container h1 {
+        .register-container.student {
+            border-top: 4px solid #4CAF50;
+        }
+
+        .register-container.tutor {
+            border-top: 4px solid #2196F3;
+        }
+
+        .register-container h2 {
             color: #333;
             margin-bottom: 0.5rem;
             text-align: center;
+            font-size: 1.5rem;
+        }
+
+        .register-container.student h2 {
+            color: #4CAF50;
+        }
+
+        .register-container.tutor h2 {
+            color: #2196F3;
         }
 
         .register-subtitle {
             color: #666;
             text-align: center;
             margin-bottom: 2rem;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
         }
 
         .form-group {
-            margin-bottom: 1.5rem;
+            margin-bottom: 1.25rem;
         }
 
         .form-group label {
@@ -177,12 +177,13 @@
             color: #333;
             font-weight: bold;
             margin-bottom: 0.5rem;
+            font-size: 0.9rem;
         }
 
         .form-group input {
             width: 100%;
-            padding: 0.75rem;
-            font-size: 1rem;
+            padding: 0.7rem;
+            font-size: 0.95rem;
             border: 2px solid #ddd;
             border-radius: 6px;
             outline: none;
@@ -193,57 +194,39 @@
             border-color: #333;
         }
 
-        .form-group small {
-            display: block;
-            margin-top: 0.3rem;
-            color: #888;
-            font-size: 0.85rem;
-        }
-
-        .terms-agreement {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.5rem;
-            margin-bottom: 1.5rem;
-            color: #666;
-            font-size: 0.9rem;
-        }
-
-        .terms-agreement input[type="checkbox"] {
-            margin-top: 0.2rem;
-        }
-
-        .terms-agreement a {
-            color: #333;
-            text-decoration: none;
-        }
-
-        .terms-agreement a:hover {
-            text-decoration: underline;
-        }
-
         .register-button {
             width: 100%;
             padding: 0.9rem;
-            font-size: 1.1rem;
-            background-color: #333;
-            color: white;
+            font-size: 1rem;
             border: none;
             border-radius: 6px;
             cursor: pointer;
             transition: background-color 0.3s;
             font-weight: bold;
+            color: white;
         }
 
-        .register-button:hover {
-            background-color: #555;
+        .register-button.student {
+            background-color: #4CAF50;
+        }
+
+        .register-button.student:hover {
+            background-color: #45a049;
+        }
+
+        .register-button.tutor {
+            background-color: #2196F3;
+        }
+
+        .register-button.tutor:hover {
+            background-color: #0b7dda;
         }
 
         .login-link {
             text-align: center;
             margin-top: 1.5rem;
             color: #666;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
         }
 
         .login-link a {
@@ -255,6 +238,43 @@
         .login-link a:hover {
             text-decoration: underline;
         }
+
+        .error-message {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .success-message {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .email-error {
+            color: #c62828;
+            font-size: 0.85rem;
+            margin-top: 0.3rem;
+            display: none;
+        }
+
+        .form-group input.invalid {
+            border-color: #c62828;
+        }
+
+        @media (max-width: 900px) {
+            .register-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
@@ -264,10 +284,6 @@
                 <a href="../index.html" class="logo">
                     <img src="../public/nav_logo.png" alt="EduGator Logo">
                 </a>
-                <div class="nav-search-box">
-                    <input type="text" class="nav-search-input" placeholder="Search for tutors...">
-                    <button class="nav-search-button">Search</button>
-                </div>
             </div>
             <ul class="nav-menu">
                 <li class="nav-item">
@@ -292,38 +308,310 @@
     </nav>
 
     <div class="main-content">
-        <div class="register-container">
-            <h1>Create Account</h1>
-            <p class="register-subtitle">Join EduGator to find tutors</p>
+        <h1 class="page-title">Create Your Account</h1>
+        <p class="page-subtitle">Choose the account type that fits you best</p>
 
-            <form>
-                <div class="form-group">
-                    <label for="name">Full Name</label>
-                    <input type="text" id="name" name="name" placeholder="Enter your full name" required>
-                </div>
+        <div class="register-grid">
+            <!-- Student Registration -->
+            <div class="register-container student">
+                <h2>Student Account</h2>
+                <p class="register-subtitle">Find tutors and book sessions</p>
 
-                <div class="form-group">
-                    <label for="email">SFSU Email</label>
-                    <input type="email" id="email" name="email" placeholder="Enter your SFSU email" required>
-                </div>
+                <div id="student-error" class="error-message"></div>
+                <div id="student-success" class="success-message"></div>
 
-                <div class="form-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" name="password" placeholder="Create a password" required>
-                </div>
+                <form id="student-form">
+                   
+                    <div class="form-group">
+                        <label for="student-name">Full Name</label>
+                        <input type="text" id="student-name" name="name" placeholder="Enter your full name" required>
+                    </div>
 
-                <div class="form-group">
-                    <label for="confirm-password">Confirm Password</label>
-                    <input type="password" id="confirm-password" name="confirm-password" placeholder="Confirm your password" required>
-                </div>
+                    <div class="form-group">
+                        <label for="student-email">SFSU Email</label>
+                        <input type="email" id="student-email" name="email" placeholder="Enter your SFSU email" required>
+                        <div id="student-email-error" class="email-error">Email must end with @sfsu.edu or @mail.sfsu.edu</div>
+                    </div>
 
-                <button type="submit" class="register-button">Create Account</button>
+                    <div class="form-group">
+                        <label for="student-password">Password</label>
+                        <input type="password" id="student-password" name="password" placeholder="Create a password" required>
+                    </div>
 
-                <div class="login-link">
-                    Already have an account? <a href="login.html">Login</a>
-                </div>
-            </form>
+                    <div class="form-group">
+                        <label for="student-confirm-password">Confirm Password</label>
+                        <input type="password" id="student-confirm-password" placeholder="Confirm your password" required>
+                    </div>
+
+                    <button type="submit" class="register-button student">Register as Student</button>
+
+                    <div class="login-link">
+                        Already have an account? <a href="login.html">Login</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tutor Registration -->
+            <div class="register-container tutor">
+                <h2>Tutor Account</h2>
+                <p class="register-subtitle">Share your knowledge and help students</p>
+
+                <div id="tutor-error" class="error-message"></div>
+                <div id="tutor-success" class="success-message"></div>
+
+                <form id="tutor-form">
+
+                    <div class="form-group">
+                        <label for="tutor-name">Full Name</label>
+                        <input type="text" id="tutor-name" name="name" placeholder="Enter your full name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tutor-email">SFSU Email</label>
+                        <input type="email" id="tutor-email" name="email" placeholder="Enter your SFSU email" required>
+                        <div id="tutor-email-error" class="email-error">Email must end with @sfsu.edu or @mail.sfsu.edu</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tutor-password">Password</label>
+                        <input type="password" id="tutor-password" name="password" placeholder="Create a password" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tutor-confirm-password">Confirm Password</label>
+                        <input type="password" id="tutor-confirm-password" placeholder="Confirm your password" required>
+                    </div>
+
+                    <button type="submit" class="register-button tutor">Register as Tutor</button>
+
+                    <div class="login-link">
+                        Already have an account? <a href="login.html">Login</a>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
+
+    <script>
+        const API_URL = `${window.location.origin}/api/auth`;
+        const validEmailPattern = /^[A-Za-z0-9._%+-]+@(sfsu\.edu|mail\.sfsu\.edu)$/;
+
+        // Helper function to show messages
+        function showMessage(elementId, message, isError = false) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.style.display = 'block';
+
+            // Hide after 5 seconds
+            setTimeout(() => {
+                element.style.display = 'none';
+            }, 5000);
+        }
+
+        // Helper function to validate email domain
+        function validateEmailDomain(emailInput, errorElement) {
+            const email = emailInput.value.trim();
+
+            if (email === '') {
+                errorElement.style.display = 'none';
+                emailInput.classList.remove('invalid');
+                return true;
+            }
+
+            if (validEmailPattern.test(email)) {
+                errorElement.style.display = 'none';
+                emailInput.classList.remove('invalid');
+                return true;
+            } else {
+                errorElement.style.display = 'block';
+                emailInput.classList.add('invalid');
+                return false;
+            }
+        }
+
+        // Helper function to parse full name
+        function parseFullName(fullName) {
+            const parts = fullName.trim().split(' ');
+            if (parts.length < 2) {
+                return { firstName: parts[0] || '', lastName: '' };
+            }
+            const firstName = parts[0];
+            const lastName = parts.slice(1).join(' ');
+            return { firstName, lastName };
+        }
+
+        // Email validation for student email
+        const studentEmailInput = document.getElementById('student-email');
+        const studentEmailError = document.getElementById('student-email-error');
+
+        studentEmailInput.addEventListener('input', () => {
+            validateEmailDomain(studentEmailInput, studentEmailError);
+        });
+
+        studentEmailInput.addEventListener('blur', () => {
+            validateEmailDomain(studentEmailInput, studentEmailError);
+        });
+
+        // Email validation for tutor email
+        const tutorEmailInput = document.getElementById('tutor-email');
+        const tutorEmailError = document.getElementById('tutor-email-error');
+
+        tutorEmailInput.addEventListener('input', () => {
+            validateEmailDomain(tutorEmailInput, tutorEmailError);
+        });
+
+        tutorEmailInput.addEventListener('blur', () => {
+            validateEmailDomain(tutorEmailInput, tutorEmailError);
+        });
+
+        // Student registration form handler
+        document.getElementById('student-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const fullName = document.getElementById('student-name').value.trim();
+            const email = document.getElementById('student-email').value.trim();
+            const password = document.getElementById('student-password').value;
+            const confirmPassword = document.getElementById('student-confirm-password').value;
+
+            // Hide previous messages
+            document.getElementById('student-error').style.display = 'none';
+            document.getElementById('student-success').style.display = 'none';
+
+            // Validate email domain
+            if (!validateEmailDomain(studentEmailInput, studentEmailError)) {
+                studentEmailInput.focus();
+                return;
+            }
+
+            // Validate passwords match
+            if (password !== confirmPassword) {
+                showMessage('student-error', 'Passwords do not match', true);
+                return;
+            }
+
+            // Validate password length
+            if (password.length < 6) {
+                showMessage('student-error', 'Password must be at least 6 characters long', true);
+                return;
+            }
+
+            // Parse name
+            const { firstName, lastName } = parseFullName(fullName);
+            if (!firstName || !lastName) {
+                showMessage('student-error', 'Please enter both first and last name', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        firstName,
+                        lastName,
+                        email,
+                        password,
+                        roleType: 'Student'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showMessage('student-success', 'Registration successful! Redirecting to login...', false);
+                    // Clear form
+                    document.getElementById('student-form').reset();
+                    // Redirect to login after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+                } else {
+                    showMessage('student-error', data.message || 'Registration failed. Please try again.', true);
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                showMessage('student-error', 'Network error. Please check your connection and try again.', true);
+            }
+        });
+
+        // Tutor registration form handler
+        document.getElementById('tutor-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const fullName = document.getElementById('tutor-name').value.trim();
+            const email = document.getElementById('tutor-email').value.trim();
+            const password = document.getElementById('tutor-password').value;
+            const confirmPassword = document.getElementById('tutor-confirm-password').value;
+
+            // Hide previous messages
+            document.getElementById('tutor-error').style.display = 'none';
+            document.getElementById('tutor-success').style.display = 'none';
+
+            // Validate email domain
+            if (!validateEmailDomain(tutorEmailInput, tutorEmailError)) {
+                tutorEmailInput.focus();
+                return;
+            }
+
+            // Validate passwords match
+            if (password !== confirmPassword) {
+                showMessage('tutor-error', 'Passwords do not match', true);
+                return;
+            }
+
+            // Validate password length
+            if (password.length < 6) {
+                showMessage('tutor-error', 'Password must be at least 6 characters long', true);
+                return;
+            }
+
+            // Parse name
+            const { firstName, lastName } = parseFullName(fullName);
+            if (!firstName || !lastName) {
+                showMessage('tutor-error', 'Please enter both first and last name', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        firstName,
+                        lastName,
+                        email,
+                        password,
+                        roleType: 'Tutor'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showMessage('tutor-success', 'Registration successful! Redirecting to login...', false);
+                    // Clear form
+                    document.getElementById('tutor-form').reset();
+                    // Redirect to login after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+                } else {
+                    showMessage('tutor-error', data.message || 'Registration failed. Please try again.', true);
+                }
+            } catch (error) {
+                console.error('Registration error:', error);
+                showMessage('tutor-error', 'Network error. Please check your connection and try again.', true);
+            }
+        });
+    </script>
+
+    <!-- Auth utility for managing login state and nav bar -->
+    <script src="../js/auth.js"></script>
 </body>
 </html>

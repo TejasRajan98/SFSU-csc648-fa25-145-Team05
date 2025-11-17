@@ -2,13 +2,23 @@ const express = require('express');
 const router = express.Router();
 
 const searchController = require('../controllers/searchController');
+const authController = require('../controllers/authController');
+
 
 router.get('/health', (req, res) => {
   res.json({ ok: true, message: 'server is running' });
 });
 
-router.get('/api/subjects', searchController.getSubjects);
+// Auth routes
+router.post('/api/auth/register', authController.register);
+router.post('/api/auth/login', authController.login);
+router.post('/api/auth/logout', authController.logout);
+router.get('/api/auth/me', authController.getCurrentUser);
 
+// Search routes
+router.get('/api/subjects', searchController.getSubjects);
+router.get('/api/departments', searchController.getDepartments);
+router.get('/api/courses', searchController.getCourses);
 router.get('/api/search', searchController.search);
 
 module.exports = router;

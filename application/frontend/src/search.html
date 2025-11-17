@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <title>Search Results - EduGator</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // Check localStorage and set data-auth attribute immediately
+    (function() {
+      const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+      document.documentElement.setAttribute('data-auth', isLoggedIn ? 'in' : 'out');
+    })();
+  </script>
   <style>
     * { 
         margin: 0; 
@@ -14,18 +21,18 @@
         font-family: Arial, sans-serif; 
         background-color: #f4f4f4; 
     }
-    nav { 
-        background-color: #333; 
-        padding: 1rem 0; 
+    nav {
+        background-color: #333;
     }
     .nav-container {
-      max-width: 1200px; 
-      margin: 0 auto; 
-      display: flex; 
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
       justify-content: space-between;
-      align-items: center; 
-      padding: 0 2rem; 
+      align-items: center;
+      padding: 0 2rem;
       gap: 2rem;
+      height: 70px;
     }
     .nav-left { 
         display: flex; 
@@ -39,23 +46,44 @@
         width: auto; 
         display: block; 
     }
-    .nav-menu { 
-        list-style: none; 
-        display: flex; 
-        gap: 2rem; 
+    .nav-menu {
+        list-style: none;
+        display: flex;
+        gap: 2rem;
+        align-items: center;
     }
-    .nav-item { 
-        position: relative; 
+    .nav-item {
+        position: relative;
+        display: flex;
+        align-items: center;
     }
     .nav-link {
-      color: white; 
-      text-decoration: none; 
-      padding: 0.5rem 1rem; 
+      color: white;
+      text-decoration: none;
+      padding: 0.5rem 1rem;
       border-radius: 4px;
       transition: background-color 0.3s;
+      display: flex;
+      align-items: center;
     }
-    .nav-link:hover { 
-        background-color: #555; 
+    /* Auth-based nav visibility */
+    .nav-auth-in {
+      display: none !important;
+    }
+    html[data-auth="in"] .nav-auth-in {
+      display: flex !important;
+    }
+    html[data-auth="in"] .nav-auth-out {
+      display: none !important;
+    }
+    html[data-auth="out"] .nav-auth-in {
+      display: none !important;
+    }
+    .inbox-icon {
+      font-size: 1.6rem;
+    }
+    .nav-link:hover {
+        background-color: #555;
     }
     .dropdown {
       position: absolute; 
@@ -177,12 +205,20 @@
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     }
     .card {
-      background: #fff; 
-      border-radius: 10px; 
-      padding: 1rem; 
+      background: #fff;
+      border-radius: 10px;
+      padding: 1rem;
       box-shadow: 0 1px 6px rgba(0,0,0,0.08);
-      display: grid; 
+      display: grid;
       gap: .5rem;
+    }
+    .card.clickable {
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card.clickable:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     }
     .card h3 { 
         color: #333; 
@@ -235,7 +271,9 @@
             <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
           </div>
         </li>
-        <li class="nav-item"><a href="auth/login.html" class="nav-link">Login</a></li>
+        <li class="nav-item nav-auth-in" id="inbox-placeholder"><a href="inbox.html" class="nav-link inbox-icon">✉</a></li>
+        <li class="nav-item nav-auth-in" id="profile-placeholder"><a href="studentDashboard.html" class="nav-link">Profile</a></li>
+        <li class="nav-item nav-auth-out"><a href="auth/login.html" class="nav-link">Login</a></li>
       </ul>
     </div>
   </nav>
@@ -433,7 +471,7 @@
 
           sessions.forEach(session => {
             const card = document.createElement("div");
-            card.className = "card";
+            card.className = "card clickable";
             card.innerHTML = `
               <h3>${session.tutor_name}</h3>
               ${session.subjects.map(s => `<span class="pill">${s}</span>`).join(' ')}
@@ -443,6 +481,10 @@
               <p class="meta rating"><strong>Tutor Rating:</strong> ${star(session.tutor_rating)}</p>
               ${session.location_details ? `<p class="meta"><strong>Location:</strong> ${session.location_details}</p>` : ''}
             `;
+            card.addEventListener('click', () => {
+              const searchParams = window.location.search;
+              window.location.href = `session.html?id=${session.session_id || session.id || ''}&source=search&returnParams=${encodeURIComponent(searchParams)}`;
+            });
             sessionsGrid.appendChild(card);
           });
         } else {
@@ -456,13 +498,17 @@
 
           tutors.forEach(tutor => {
             const card = document.createElement("div");
-            card.className = "card";
+            card.className = "card clickable";
             card.innerHTML = `
               <h3>${tutor.name}</h3>
               ${tutor.subjects.map(s => `<span class="pill">${s}</span>`).join(' ')}
               <p class="meta">${tutor.bio || ''}</p>
               <p class="meta rating"><strong>Rating:</strong> ${star(tutor.rating)}</p>
             `;
+            card.addEventListener('click', () => {
+              const searchParams = window.location.search;
+              window.location.href = `tutorProfile.html?id=${tutor.tutor_id || tutor.id || ''}&returnParams=${encodeURIComponent(searchParams)}`;
+            });
             tutorsGrid.appendChild(card);
           });
         } else {
@@ -478,5 +524,8 @@
     loadSubjects();
     render();
   </script>
+
+  <!-- Auth utility for managing login state and nav bar -->
+  <script src="js/auth.js"></script>
 </body>
 </html>

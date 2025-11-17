@@ -18,7 +18,6 @@
 
         nav {
             background-color: #333;
-            padding: 1rem 0;
         }
 
         .nav-container {
@@ -29,6 +28,7 @@
             align-items: center;
             padding: 0 2rem;
             gap: 2rem;
+            height: 70px;
         }
 
         .nav-left {
@@ -36,6 +36,7 @@
             align-items: center;
             gap: 2rem;
             flex: 1;
+            min-height: 38px;
         }
 
         .logo img {
@@ -48,10 +49,13 @@
             list-style: none;
             display: flex;
             gap: 2rem;
+            align-items: center;
         }
 
         .nav-item {
             position: relative;
+            display: flex;
+            align-items: center;
         }
 
         .nav-link {
@@ -60,6 +64,8 @@
             padding: 0.5rem 1rem;
             border-radius: 4px;
             transition: background-color 0.3s;
+            display: flex;
+            align-items: center;
         }
 
         .nav-link:hover {
@@ -97,49 +103,6 @@
 
         .dropdown-item:last-child {
             border-bottom: none;
-        }
-
-        .nav-search-box {
-            display: flex;
-            gap: 0.5rem;
-            flex: 1;
-            max-width: 400px;
-        }
-
-        .nav-search-input {
-            flex: 1;
-            padding: 0.5rem 0.75rem;
-            font-size: 0.9rem;
-            border: 2px solid #555;
-            border-radius: 4px;
-            outline: none;
-            background-color: #444;
-            color: white;
-            transition: border-color 0.3s;
-        }
-
-        .nav-search-input::placeholder {
-            color: #aaa;
-        }
-
-        .nav-search-input:focus {
-            border-color: #777;
-            background-color: #555;
-        }
-
-        .nav-search-button {
-            padding: 0.5rem 1rem;
-            font-size: 0.9rem;
-            background-color: #555;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: background-color 0.3s;
-        }
-
-        .nav-search-button:hover {
-            background-color: #777;
         }
 
         .main-content {
@@ -251,6 +214,26 @@
         .register-link a:hover {
             text-decoration: underline;
         }
+
+        .error-message {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .success-message {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -260,10 +243,6 @@
                 <a href="../index.html" class="logo">
                     <img src="../public/nav_logo.png" alt="EduGator Logo">
                 </a>
-                <div class="nav-search-box">
-                    <input type="text" class="nav-search-input" placeholder="Search for tutors...">
-                    <button class="nav-search-button">Search</button>
-                </div>
             </div>
             <ul class="nav-menu">
                 <li class="nav-item">
@@ -292,7 +271,10 @@
             <h1>Welcome Back</h1>
             <p class="login-subtitle">Sign in to your EduGator account</p>
 
-            <form>
+            <div id="error-message" class="error-message"></div>
+            <div id="success-message" class="success-message"></div>
+
+            <form id="login-form">
                 <div class="form-group">
                     <label for="email">SFSU Email</label>
                     <input type="email" id="email" name="email" placeholder="Enter your SFSU email" required>
@@ -318,5 +300,109 @@
             </form>
         </div>
     </div>
+
+    <script>
+        const API_URL = `${window.location.origin}/api/auth`;
+
+        // Helper function to show messages
+        function showMessage(message, isError = false) {
+            const errorElement = document.getElementById('error-message');
+            const successElement = document.getElementById('success-message');
+
+            if (isError) {
+                errorElement.textContent = message;
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+            } else {
+                successElement.textContent = message;
+                successElement.style.display = 'block';
+                errorElement.style.display = 'none';
+            }
+
+            // Hide after 5 seconds
+            setTimeout(() => {
+                errorElement.style.display = 'none';
+                successElement.style.display = 'none';
+            }, 5000);
+        }
+
+        // Login form handler
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            // Hide previous messages
+            document.getElementById('error-message').style.display = 'none';
+            document.getElementById('success-message').style.display = 'none';
+
+            // Basic validation
+            if (!email || !password) {
+                showMessage('Please enter both email and password', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email,
+                        password
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showMessage('Login successful! Redirecting...', false);
+
+                    // Cache minimal auth state to localStorage to prevent nav bar flicker
+                    // Only stores isLoggedIn flag and user role (not sensitive data)
+                    if (data.user && data.user.role) {
+                        localStorage.setItem('isLoggedIn', 'true');
+                        localStorage.setItem('userRole', data.user.role);
+                    }
+
+                    // Redirect to home page
+                    setTimeout(() => {
+                        window.location.href = '../index.html';
+                    }, 1000);
+                } else {
+                    showMessage(data.message || 'Login failed. Please check your credentials.', true);
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showMessage('Network error. Please check your connection and try again.', true);
+            }
+        });
+
+        // Check if user is already logged in
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_URL}/me`, {
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success && data.user) {
+                        // User is already logged in, redirect to home page
+                        window.location.href = '../index.html';
+                    }
+                }
+            } catch (error) {
+                // User not logged in, stay on login page
+                console.log('No active session');
+            }
+        });
+    </script>
+
+    <!-- Auth utility for managing login state and nav bar -->
+    <script src="../js/auth.js"></script>
 </body>
 </html>
