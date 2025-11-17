@@ -229,13 +229,23 @@
         font-size: .95rem; 
     }
     .pill {
-      display: inline-block; 
-      background: #e8eefc; 
-      color: #2f4ba5; 
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #e8eefc;
+      color: #2f4ba5;
       padding: .25rem .55rem;
-      border-radius: 999px; 
-      font-size: .85rem; 
+      border-radius: 999px;
+      font-size: .85rem;
       font-weight: 600;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .pills-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .35rem;
+      align-items: flex-start;
     }
     .rating { 
         font-weight: 700; 
@@ -474,7 +484,9 @@
             card.className = "card clickable";
             card.innerHTML = `
               <h3>${session.tutor_name}</h3>
-              ${session.subjects.map(s => `<span class="pill">${s}</span>`).join(' ')}
+              <div class="pills-container">
+                ${session.subjects.map(s => `<span class="pill">${s}</span>`).join('')}
+              </div>
               <p class="meta"><strong>Type:</strong> ${session.session_type.replace(/_/g, ' ')}</p>
               <p class="meta"><strong>Start:</strong> ${formatDateTime(session.start_time)}</p>
               <p class="meta"><strong>End:</strong> ${formatDateTime(session.end_time)}</p>
@@ -501,7 +513,9 @@
             card.className = "card clickable";
             card.innerHTML = `
               <h3>${tutor.name}</h3>
-              ${tutor.subjects.map(s => `<span class="pill">${s}</span>`).join(' ')}
+              <div class="pills-container">
+                ${tutor.subjects.map(s => `<span class="pill">${s}</span>`).join('')}
+              </div>
               <p class="meta">${tutor.bio || ''}</p>
               <p class="meta rating"><strong>Rating:</strong> ${star(tutor.rating)}</p>
             `;
