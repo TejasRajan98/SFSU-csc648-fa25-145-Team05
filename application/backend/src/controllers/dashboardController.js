@@ -1,0 +1,310 @@
+const { pool } = require('../config/db');
+
+/**
+ * Get student dashboard data
+ */
+const getStudentDashboard = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    // Get user and student profile
+    const [userRows] = await pool.query(
+      `SELECT
+        u.user_id,
+        u.email,
+        u.first_name,
+        u.last_name,
+        u.role,
+        u.profile_file_id,
+        sp.major,
+        sp.academic_level,
+        sp.gpa,
+        sp.expected_graduation_date,
+        sp.bio
+      FROM users u
+      LEFT JOIN student_profiles sp ON u.user_id = sp.user_id
+      WHERE u.user_id = ? AND u.role = 'Student'`,
+      [userId]
+    );
+
+    if (userRows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Student not found'
+      });
+    }
+
+    const student = userRows[0];
+
+    // Get student courses with department codes
+    const [courses] = await pool.query(
+      `SELECT
+        c.course_id,
+        c.course_title,
+        c.credits,
+        d.code AS department_code,
+        sc.status,
+        sc.term_label,
+        sc.instructor_name,
+        sc.schedule_text
+      FROM student_courses sc
+      JOIN courses c ON sc.course_id = c.course_id
+      JOIN departments d ON c.department_id = d.department_id
+      WHERE sc.student_user_id = ?
+      ORDER BY
+        CASE sc.status
+          WHEN 'current' THEN 1
+          WHEN 'planned' THEN 2
+          WHEN 'completed' THEN 3
+        END,
+        sc.added_at DESC`,
+      [userId]
+    );
+
+    // Calculate stats
+    const currentCourses = courses.filter(c => c.status === 'current');
+    const totalCredits = currentCourses.reduce((sum, c) => sum + (c.credits || 0), 0);
+
+    // Get tutoring sessions attended count
+    const [sessionStats] = await pool.query(
+      `SELECT COUNT(DISTINCT sa.session_id) AS session_count
+      FROM session_attendees sa
+      WHERE sa.user_id = ?`,
+      [userId]
+    );
+
+    const stats = {
+      coursesEnrolled: currentCourses.length,
+      totalCredits: totalCredits,
+      tutoringSessions: sessionStats[0]?.session_count || 0
+    };
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        profile: {
+          userId: student.user_id,
+          email: student.email,
+          firstName: student.first_name,
+          lastName: student.last_name,
+          major: student.major,
+          academicLevel: student.academic_level,
+          gpa: student.gpa ? parseFloat(student.gpa) : null,
+          expectedGraduation: student.expected_graduation_date,
+          bio: student.bio,
+          profileFileId: student.profile_file_id
+        },
+        courses: courses.map(c => {
+          // Extract course number from title if present, otherwise use the department code alone
+          const courseNumber = c.course_title.match(/(\d+)/)?.[1] || '';
+          const code = courseNumber ? `${c.department_code} ${courseNumber}` : c.department_code;
+
+          return {
+            courseId: c.course_id,
+            title: c.course_title,
+            code: code,
+            credits: c.credits,
+            status: c.status,
+            termLabel: c.term_label,
+            instructor: c.instructor_name,
+            schedule: c.schedule_text
+          };
+        }),
+        stats
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching student dashboard:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch dashboard data'
+    });
+  }
+};
+
+/**
+ * Get tutor dashboard data
+ */
+const getTutorDashboard = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    // Get user and tutor profile
+    const [userRows] = await pool.query(
+      `SELECT
+        u.user_id,
+        u.email,
+        u.first_name,
+        u.last_name,
+        u.role,
+        u.profile_file_id,
+        u.created_at,
+        tp.years_experience,
+        tp.verification_status,
+        tp.hourly_rate,
+        tp.description,
+        tp.bio,
+        tp.resume_file_id,
+        tr.rating_avg,
+        tr.rating_count
+      FROM users u
+      LEFT JOIN tutor_profiles tp ON u.user_id = tp.user_id
+      LEFT JOIN tutor_ratings tr ON u.user_id = tr.tutor_user_id
+      WHERE u.user_id = ? AND u.role = 'Tutor'`,
+      [userId]
+    );
+
+    if (userRows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Tutor not found'
+      });
+    }
+
+    const tutor = userRows[0];
+
+    // Get tutor courses with department codes
+    const [courses] = await pool.query(
+      `SELECT
+        c.course_id,
+        c.course_title,
+        c.credits,
+        d.code AS department_code
+      FROM tutor_courses tc
+      JOIN courses c ON tc.course_id = c.course_id
+      JOIN departments d ON c.department_id = d.department_id
+      WHERE tc.tutor_user_id = ?
+      ORDER BY d.code, c.course_title`,
+      [userId]
+    );
+
+    // Get tutor's sessions with course information
+    const [sessions] = await pool.query(
+      `SELECT
+        s.session_id,
+        s.start_time,
+        s.end_time,
+        s.session_type,
+        s.capacity,
+        s.location_details,
+        s.status,
+        s.created_at,
+        COUNT(DISTINCT sa.user_id) AS enrolled_count,
+        GROUP_CONCAT(
+          DISTINCT CONCAT(d.code, ' ', c.course_title)
+          ORDER BY d.code, c.course_title
+          SEPARATOR ', '
+        ) AS course_names,
+        GROUP_CONCAT(
+          DISTINCT c.course_id
+          ORDER BY c.course_id
+          SEPARATOR ','
+        ) AS course_ids
+      FROM sessions s
+      LEFT JOIN session_attendees sa ON s.session_id = sa.session_id
+      LEFT JOIN session_courses sc ON s.session_id = sc.session_id
+      LEFT JOIN courses c ON sc.course_id = c.course_id
+      LEFT JOIN departments d ON c.department_id = d.department_id
+      WHERE s.tutor_id = ?
+      GROUP BY s.session_id
+      ORDER BY s.start_time DESC`,
+      [userId]
+    );
+
+    // Calculate stats
+    const coursesOffered = courses.length;
+    const activeSessions = sessions.filter(s =>
+      s.status === 'scheduled' || s.status === 'active'
+    ).length;
+
+    // Get unique students helped
+    const [studentStats] = await pool.query(
+      `SELECT COUNT(DISTINCT sa.user_id) AS student_count
+      FROM sessions s
+      JOIN session_attendees sa ON s.session_id = sa.session_id
+      WHERE s.tutor_id = ?`,
+      [userId]
+    );
+
+    const stats = {
+      coursesOffered,
+      activeSessions,
+      studentsHelped: studentStats[0]?.student_count || 0,
+      rating: tutor.rating_avg ? parseFloat(tutor.rating_avg).toFixed(1) : null,
+      ratingCount: tutor.rating_count || 0
+    };
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        profile: {
+          userId: tutor.user_id,
+          email: tutor.email,
+          firstName: tutor.first_name,
+          lastName: tutor.last_name,
+          yearsExperience: tutor.years_experience,
+          verificationStatus: tutor.verification_status,
+          hourlyRate: tutor.hourly_rate,
+          description: tutor.description,
+          bio: tutor.bio,
+          profileFileId: tutor.profile_file_id,
+          resumeFileId: tutor.resume_file_id,
+          memberSince: tutor.created_at
+        },
+        courses: courses.map(c => {
+          // Extract course number from title if present, otherwise use the department code alone
+          const courseNumber = c.course_title.match(/(\d+)/)?.[1] || '';
+          const code = courseNumber ? `${c.department_code} ${courseNumber}` : c.department_code;
+
+          return {
+            courseId: c.course_id,
+            title: c.course_title,
+            code: code,
+            credits: c.credits
+          };
+        }),
+        sessions: sessions.map(s => ({
+          sessionId: s.session_id,
+          startTime: s.start_time,
+          endTime: s.end_time,
+          sessionType: s.session_type,
+          capacity: s.capacity,
+          locationDetails: s.location_details,
+          status: s.status,
+          enrolledCount: s.enrolled_count,
+          createdAt: s.created_at,
+          courseNames: s.course_names || 'No course assigned',
+          courseIds: s.course_ids ? s.course_ids.split(',').map(id => parseInt(id)) : []
+        })),
+        stats
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching tutor dashboard:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch dashboard data'
+    });
+  }
+};
+
+module.exports = {
+  getStudentDashboard,
+  getTutorDashboard
+};
