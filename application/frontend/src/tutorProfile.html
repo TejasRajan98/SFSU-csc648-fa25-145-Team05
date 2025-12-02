@@ -238,6 +238,7 @@
       text-transform: capitalize;
       font-size: 1.1rem;
     }
+    /*
     .session-status {
       background: #10b981;
       color: white;
@@ -246,6 +247,7 @@
       font-size: 0.85rem;
       font-weight: 600;
     }
+    */
     .session-meta {
       color: #666;
       font-size: 0.95rem;
@@ -429,7 +431,6 @@
       {
         session_id: 1,
         session_type: "one_on_one",
-        status: "scheduled",
         start_time: "2025-11-15T14:00:00",
         end_time: "2025-11-15T15:00:00",
         capacity: 1,
@@ -439,7 +440,6 @@
       {
         session_id: 2,
         session_type: "open",
-        status: "scheduled",
         start_time: "2025-11-18T16:00:00",
         end_time: "2025-11-18T18:00:00",
         capacity: 8,
@@ -449,7 +449,6 @@
       {
         session_id: 3,
         session_type: "one_on_one",
-        status: "scheduled",
         start_time: "2025-11-20T10:00:00",
         end_time: "2025-11-20T11:30:00",
         capacity: 1,
@@ -588,7 +587,6 @@
           <div class="session-card">
             <div class="session-header">
               <span class="session-type">${session.session_type.replace(/_/g, ' ')}</span>
-              <span class="session-status">${session.status}</span>
             </div>
             <p class="session-meta"><strong>Start:</strong> ${formatDateTime(session.start_time)}</p>
             <p class="session-meta"><strong>End:</strong> ${formatDateTime(session.end_time)}</p>
@@ -605,6 +603,8 @@
       } else {
         sessionsList.innerHTML = '<p class="empty-state">No upcoming sessions available</p>';
       }
+
+      // Booked Sessions
 
       // Reviews
       const reviewsList = document.getElementById('reviewsList');
