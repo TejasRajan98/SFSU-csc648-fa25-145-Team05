@@ -190,11 +190,17 @@
             margin: 2rem auto;
             padding: 0 2rem;
         }
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+        }
         .breadcrumbs {
             display: flex;
             align-items: center;
             gap: 0.75rem;
-            margin-bottom: 1.5rem;
         }
         .breadcrumbs a {
             color: #333;
@@ -217,6 +223,26 @@
             grid-template-columns: auto 1fr;
             gap: 2rem;
             align-items: start;
+        }
+        .tutor-apply-btn {
+            padding: 0.75rem 1.5rem;
+            background-color: #2f4ba5;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background-color 0.3s, transform 0.2s;
+            text-decoration: none;
+            display: inline-block;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(47, 75, 165, 0.3);
+        }
+        .tutor-apply-btn:hover {
+            background-color: #243a85;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(47, 75, 165, 0.4);
         }
         .profile-image-container {
             display: flex;
@@ -300,6 +326,10 @@
         .section-header h2 {
             color: #333;
         }
+        .section-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
         .view-all-link {
             color: #333;
             text-decoration: none;
@@ -308,9 +338,26 @@
             background: #eaeaea;
             border-radius: 6px;
             transition: background 0.2s;
+            white-space: nowrap;
         }
         .view-all-link:hover {
             background: #d9d9d9;
+        }
+        .add-courses-btn {
+            color: white;
+            background-color: #333;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            transition: background 0.2s;
+            white-space: nowrap;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .add-courses-btn:hover {
+            background-color: #555;
         }
         .stats-container {
             display: grid;
@@ -420,6 +467,14 @@
             margin-bottom: 0.5rem;
         }
         @media (max-width: 768px) {
+            .top-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .tutor-apply-btn {
+                width: 100%;
+                text-align: center;
+            }
             .profile-header {
                 grid-template-columns: 1fr;
                 text-align: center;
@@ -432,6 +487,20 @@
             }
             .stats-container {
                 grid-template-columns: 1fr;
+            }
+            .section-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            .section-actions {
+                width: 100%;
+                flex-direction: column;
+            }
+            .add-courses-btn,
+            .view-all-link {
+                width: 100%;
+                text-align: center;
             }
             .courses-grid {
                 grid-template-columns: 1fr;
@@ -476,8 +545,11 @@
     </nav>
 
     <main class="page">
-        <div class="breadcrumbs">
-            <a href="index.html">← Back to Home</a>
+        <div class="top-header">
+            <div class="breadcrumbs">
+                <a href="index.html">← Back to Home</a>
+            </div>
+            <a href="tutorRegistration.html" class="tutor-apply-btn">Apply To Become a Tutor!</a>
         </div>
 
         <div class="profile-header">
@@ -490,7 +562,7 @@
                     <h1>Alex Johnson</h1>
                     <p class="profile-subtitle">Computer Science Major • Junior</p>
                 </div>
-                
+
                 <div class="info-grid">
                     <div class="info-item">
                         <span class="info-label">Email</span>
@@ -532,7 +604,10 @@
 
         <div class="section-header">
             <h2>My Courses</h2>
-            <a href="#" class="view-all-link">View All Courses</a>
+            <div class="section-actions">
+                <button class="add-courses-btn">Add Courses</button>
+                <a href="#" class="view-all-link">View All Courses</a>
+            </div>
         </div>
 
         <div class="courses-grid">
@@ -658,6 +733,11 @@
         document.querySelector('.edit-profile-btn').addEventListener('click', function() {
             console.log('Edit Profile clicked');
             // add edit profile logic here
+        });
+
+        document.querySelector('.add-courses-btn').addEventListener('click', function() {
+            console.log('Add Courses clicked');
+            // add course addition logic here
         });
     </script>
 

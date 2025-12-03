@@ -161,7 +161,15 @@ exports.search = async (req, res) => {
         u.user_id AS tutor_id,
         COALESCE(tr.rating_avg, 0) AS tutor_rating,
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
-        GROUP_CONCAT(DISTINCT c.course_title ORDER BY c.course_title SEPARATOR ', ') AS courses
+        SUBSTRING_INDEX(
+          GROUP_CONCAT(
+            DISTINCT CONCAT(d.code, ' ', c.course_number)
+            ORDER BY d.code, c.course_number
+            SEPARATOR ', '
+          ),
+          ', ',
+          3
+        ) AS courses
       FROM sessions sess
       INNER JOIN users u           ON sess.tutor_id = u.user_id
       INNER JOIN tutor_profiles tp ON u.user_id = tp.user_id
@@ -170,6 +178,7 @@ exports.search = async (req, res) => {
       LEFT JOIN subjects s         ON ts.subject_id = s.subject_id
       LEFT JOIN tutor_courses tc   ON u.user_id = tc.tutor_user_id
       LEFT JOIN courses c          ON tc.course_id = c.course_id
+      LEFT JOIN departments d      ON c.department_id = d.department_id
       WHERE tp.verification_status = 'verified'
         AND sess.status IN ('scheduled', 'active')
     `;
@@ -233,7 +242,15 @@ exports.search = async (req, res) => {
         tp.description AS bio,
         COALESCE(tr.rating_avg, 0) AS rating,
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
-        GROUP_CONCAT(DISTINCT c.course_title ORDER BY c.course_title SEPARATOR ', ') AS courses
+        SUBSTRING_INDEX(
+          GROUP_CONCAT(
+            DISTINCT CONCAT(d.code, ' ', c.course_number)
+            ORDER BY d.code, c.course_number
+            SEPARATOR ', '
+          ),
+          ', ',
+          3
+        ) AS courses
       FROM users u
       INNER JOIN tutor_profiles tp ON u.user_id = tp.user_id
       LEFT JOIN tutor_ratings tr   ON u.user_id = tr.tutor_user_id
@@ -241,6 +258,7 @@ exports.search = async (req, res) => {
       LEFT JOIN subjects s         ON ts.subject_id = s.subject_id
       LEFT JOIN tutor_courses tc   ON u.user_id = tc.tutor_user_id
       LEFT JOIN courses c          ON tc.course_id = c.course_id
+      LEFT JOIN departments d      ON c.department_id = d.department_id
       WHERE tp.verification_status = 'verified'
     `;
 
