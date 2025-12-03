@@ -3,6 +3,7 @@ const router = express.Router();
 
 const searchController = require('../controllers/searchController');
 const authController = require('../controllers/authController');
+const dashboardController = require('../controllers/dashboardController');
 
 
 router.get('/health', (req, res) => {
@@ -20,5 +21,9 @@ router.get('/api/subjects', searchController.getSubjects);
 router.get('/api/departments', searchController.getDepartments);
 router.get('/api/courses', searchController.getCourses);
 router.get('/api/search', searchController.search);
+
+// Dashboard routes
+router.get('/api/dashboard/student', dashboardController.getStudentDashboard);
+router.get('/api/dashboard/tutor', dashboardController.getTutorDashboard);
 
 module.exports = router;

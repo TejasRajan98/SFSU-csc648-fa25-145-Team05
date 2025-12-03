@@ -2,26 +2,21 @@ const bcrypt = require('bcrypt');
 const { pool } = require('../config/db');
 
 /**
- * Register a new user (student or tutor)
+ * Register a new user (student only - all users start as students)
  */
 const register = async (req, res) => {
-  const { firstName, lastName, email, password, roleType } = req.body;
+  const { firstName, lastName, email, password, studentProfile } = req.body;
 
   // Validate input
-  if (!firstName || !lastName || !email || !password || !roleType) {
+  if (!firstName || !lastName || !email || !password) {
     return res.status(400).json({
       success: false,
-      message: 'All fields are required'
+      message: 'All required fields must be provided'
     });
   }
 
-  // Validate roleType
-  if (roleType !== 'Student' && roleType !== 'Tutor') {
-    return res.status(400).json({
-      success: false,
-      message: 'Invalid role type. Must be "Student" or "Tutor"'
-    });
-  }
+  // All users register as students
+  const role = 'Student';
 
   try {
     // Check if email already exists
@@ -41,27 +36,29 @@ const register = async (req, res) => {
     const saltRounds = 10;
     const passwordHash = await bcrypt.hash(password, saltRounds);
 
-    // Insert user into database with role ENUM value
+    // Insert user into database
     const [result] = await pool.query(
       'INSERT INTO users (email, password_hash, first_name, last_name, role) VALUES (?, ?, ?, ?, ?)',
-      [email, passwordHash, firstName, lastName, roleType]
+      [email, passwordHash, firstName, lastName, role]
     );
 
     const userId = result.insertId;
 
-    // Create profile based on role
-    if (roleType === 'Student') {
-      await pool.query(
-        'INSERT INTO student_profiles (user_id) VALUES (?)',
-        [userId]
-      );
-    } else if (roleType === 'Tutor') {
-      // Create tutor profile with default values
-      await pool.query(
-        'INSERT INTO tutor_profiles (user_id, years_experience, hourly_rate, description) VALUES (?, 0, 0.00, "")',
-        [userId]
-      );
-    }
+    // Create student profile with optional fields
+    const profile = studentProfile || {};
+    await pool.query(
+      `INSERT INTO student_profiles
+       (user_id, major, academic_level, gpa, expected_graduation_date, bio)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        userId,
+        profile.major || null,
+        profile.academicLevel || null,
+        profile.gpa || null,
+        profile.graduationDate || null,
+        profile.bio || null
+      ]
+    );
 
     return res.status(201).json({
       success: true,
@@ -71,7 +68,7 @@ const register = async (req, res) => {
         email,
         firstName,
         lastName,
-        role: roleType
+        role
       }
     });
 

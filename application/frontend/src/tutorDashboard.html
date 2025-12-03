@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-42SQV5RQNV"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-42SQV5RQNV');
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tutor Profile - EduGator</title>
@@ -650,10 +659,6 @@
 
                 <div class="info-grid">
                     <div class="info-item">
-                        <span class="info-label">Tutor ID</span>
-                        <span class="info-value">920987654</span>
-                    </div>
-                    <div class="info-item">
                         <span class="info-label">Email</span>
                         <span class="info-value">smartinez@sfsu.edu</span>
                     </div>
@@ -792,12 +797,12 @@
         <div class="sessions-grid">
             <div class="session-card">
                 <div class="session-header">
-                    <h3>Data Structures - Exam Prep</h3>
+                    <h3>Group Session</h3>
                     <span class="session-status status-upcoming">Upcoming</span>
                 </div>
                 <div class="session-info">
                     <div class="session-info-item">
-                        <strong>Course:</strong> CSC 415
+                        <strong>Course:</strong> CSC Data Structures
                     </div>
                     <div class="session-info-item">
                         <strong>Date:</strong> November 18, 2025
@@ -1046,5 +1051,7 @@
 
     <!-- Auth utility for managing login state and nav bar -->
     <script src="js/auth.js"></script>
+    <!-- Tutor dashboard data loader -->
+    <script src="js/tutorDashboard.js"></script>
 </body>
 </html>
