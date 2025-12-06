@@ -22,6 +22,9 @@ router.get('/api/departments', searchController.getDepartments);
 router.get('/api/courses', searchController.getCourses);
 router.get('/api/search', searchController.search);
 
+// Session routes
+router.get('/api/sessions/:id', searchController.getSessionById);
+
 // Dashboard routes
 router.get('/api/dashboard/student', dashboardController.getStudentDashboard);
 router.get('/api/dashboard/tutor', dashboardController.getTutorDashboard);

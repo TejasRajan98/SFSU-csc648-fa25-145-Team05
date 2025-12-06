@@ -513,7 +513,7 @@
     // ===== DEMO DATA STARTS HERE =====
 
     // SET THIS TO FALSE TO USE THE REAL API DATA
-    const DEMO_MODE = true;
+    const DEMO_MODE = false;
 
     // Demo session data (matching calendar data)
     const DEMO_SESSIONS = {
@@ -801,27 +801,24 @@
         return;
       }
 
-      // TODO: Replace with actual API call
-      // Example: fetch(`/api/sessions/${sessionId}`)
-      //   .then(response => response.json())
-      //   .then(session => {
-      //     currentSession = session;
-      //     displaySession(session);
-      //   })
-      //   .catch(error => {
-      //     console.error('Error loading session:', error);
-      //     showError('Failed to load session details.');
-      //   });
-
-      // For now, fallback to demo data
-      const session = DEMO_SESSIONS[sessionId];
-      if (!session) {
-        showError('Session not found. It may have been cancelled or removed.');
-        return;
-      }
-
-      currentSession = session;
-      displaySession(session);
+      fetch(`/api/sessions/${sessionId}`)
+        .then(response => {
+          if (!response.ok) {
+            if (response.status === 404) {
+              throw new Error('Session not found. It may have been cancelled or removed.');
+            }
+            throw new Error('Failed to load session details.');
+          }
+          return response.json();
+        })
+        .then(session => {
+          currentSession = session;
+          displaySession(session);
+        })
+        .catch(error => {
+          console.error('Error loading session:', error);
+          showError(error.message || 'Failed to load session details.');
+        });
     }
 
     // Setup back button and load session on page load
