@@ -17,6 +17,9 @@
     (function() {
       const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
       document.documentElement.setAttribute('data-auth', isLoggedIn ? 'in' : 'out');
+      if (!isLoggedIn) { // not logged in back to login page
+        window.location.href = '/auth/login.html';
+  }
     })();
   </script>
   <style>
