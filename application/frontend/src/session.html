@@ -7,31 +7,38 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-
     gtag('config', 'G-42SQV5RQNV');
   </script>
+
   <meta charset="UTF-8" />
   <title>Session Details - EduGator</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!--If the user is not logged in, redirect them to the login page -->
   <script>
     (function() {
       const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
       document.documentElement.setAttribute('data-auth', isLoggedIn ? 'in' : 'out');
-      if (!isLoggedIn) { // not logged in back to login page
+
+      // If the user is not logged in, send them back to the login page
+      if (!isLoggedIn) {
         window.location.href = '/auth/login.html';
-  }
+      }
     })();
   </script>
+
   <style>
-    * { 
-      margin: 0; 
-      padding: 0; 
-      box-sizing: border-box; 
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
     }
-    body { 
-      font-family: Arial, sans-serif; 
-      background-color: #f4f4f4; 
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
     }
+
+    /* ===== Navigation bar styles ===== */
     nav {
       background-color: #333;
     }
@@ -45,17 +52,17 @@
       gap: 2rem;
       height: 70px;
     }
-    .nav-left { 
-      display: flex; 
-      align-items: center; 
-      gap: 2rem; 
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
       flex: 1;
       min-height: 38px;
     }
-    .logo img { 
-      height: 30px; 
-      width: auto; 
-      display: block; 
+    .logo img {
+      height: 30px;
+      width: auto;
+      display: block;
     }
     .nav-menu {
       list-style: none;
@@ -77,6 +84,9 @@
       display: flex;
       align-items: center;
     }
+    .nav-link:hover {
+      background-color: #555;
+    }
     .nav-auth-in {
       display: none !important;
     }
@@ -92,9 +102,6 @@
     .inbox-icon {
       font-size: 1.6rem;
     }
-    .nav-link:hover {
-      background-color: #555;
-    }
     .dropdown {
       position: absolute;
       top: 100%;
@@ -106,7 +113,8 @@
       display: none;
       z-index: 1000;
     }
-    .nav-item:hover .dropdown, .dropdown-active {
+    .nav-item:hover .dropdown,
+    .dropdown-active {
       display: block;
     }
     .dropdown-item {
@@ -117,34 +125,35 @@
       border-bottom: 1px solid #555;
       transition: background-color 0.3s;
     }
-    .dropdown-item:hover {
-      background-color: #555;
-    }
     .dropdown-item:last-child {
       border-bottom: none;
     }
+    .dropdown-item:hover {
+      background-color: #555;
+    }
 
+    /* ===== Page layout ===== */
     .page {
-      max-width: 1200px; 
-      margin: 2rem auto; 
+      max-width: 1200px;
+      margin: 2rem auto;
       padding: 0 2rem;
     }
     .breadcrumbs {
-      display: flex; 
-      align-items: center; 
-      gap: .75rem; 
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
       margin-bottom: 1.5rem;
     }
     .breadcrumbs a {
-      color: #333; 
-      text-decoration: none; 
-      background: #eaeaea; 
-      padding: .4rem .7rem;
-      border-radius: .5rem; 
-      transition: background .2s;
+      color: #333;
+      text-decoration: none;
+      background: #eaeaea;
+      padding: 0.4rem 0.7rem;
+      border-radius: 0.5rem;
+      transition: background 0.2s;
     }
-    .breadcrumbs a:hover { 
-      background: #d9d9d9; 
+    .breadcrumbs a:hover {
+      background: #d9d9d9;
     }
 
     .session-header {
@@ -165,7 +174,7 @@
       text-transform: capitalize;
       margin-bottom: 1rem;
     }
-    .session-type-badge.one-on-one {
+    .session-type-badge.one_on_one {
       background: #f59e0b;
     }
     .session-title {
@@ -324,6 +333,8 @@
       font-weight: 700;
       color: #333;
     }
+
+    /* Book button: opens the request modal instead of instantly booking */
     .book-button {
       width: 100%;
       padding: 1rem;
@@ -335,30 +346,9 @@
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s;
-      margin-bottom: 1rem;
     }
     .book-button:hover {
       background: #1e3a8a;
-    }
-    .book-button.booked {
-      background: #10b981;
-    }
-    .book-button.booked:hover {
-      background: #059669;
-    }
-    .cancel-button {
-      width: 100%;
-      padding: 0.75rem;
-      background: #f3f4f6;
-      color: #ef4444;
-      border: 2px solid #ef4444;
-      border-radius: 8px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .cancel-button:hover {
-      background: #fef2f2;
     }
 
     .loading {
@@ -378,10 +368,109 @@
       font-size: 1.1rem;
     }
 
+    /* Responsive layout for smaller screens */
     @media (max-width: 768px) {
       .session-grid {
         grid-template-columns: 1fr;
       }
+    }
+
+    /* ===== Modal styles for "Request to Join" popup ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      display: none;
+      z-index: 900;
+    }
+    .modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      max-width: 480px;
+      width: 90%;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 1.75rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      display: none;
+      z-index: 1000;
+    }
+    .modal-header {
+      margin-bottom: 1rem;
+    }
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 0.25rem;
+    }
+    .modal-subtitle {
+      font-size: 0.95rem;
+      color: #666;
+    }
+    .modal-session-summary {
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-size: 0.9rem;
+      color: #555;
+      margin-bottom: 1rem;
+    }
+    .modal-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+    .modal-textarea {
+      width: 100%;
+      min-height: 90px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      padding: 0.75rem;
+      font-size: 0.95rem;
+      resize: vertical;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+    .modal-btn {
+      padding: 0.7rem 1.1rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .modal-btn.secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .modal-btn.secondary:hover {
+      background: #d1d5db;
+    }
+    .modal-btn.primary {
+      background: #2f4ba5;
+      color: white;
+    }
+    .modal-btn.primary:hover {
+      background: #1f3a8a;
+    }
+    .modal-status {
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+    }
+    .modal-status.success {
+      color: #059669;
+    }
+    .modal-status.error {
+      color: #dc2626;
     }
   </style>
 </head>
@@ -406,9 +495,15 @@
             <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
           </div>
         </li>
-        <li class="nav-item nav-auth-in"><a href="inbox.html" class="nav-link inbox-icon">✉</a></li>
-        <li class="nav-item nav-auth-in"><a href="studentDashboard.html" class="nav-link">Profile</a></li>
-        <li class="nav-item nav-auth-out"><a href="auth/login.html" class="nav-link">Login</a></li>
+        <li class="nav-item nav-auth-in">
+          <a href="inbox.html" class="nav-link inbox-icon">✉</a>
+        </li>
+        <li class="nav-item nav-auth-in">
+          <a href="studentDashboard.html" class="nav-link">Profile</a>
+        </li>
+        <li class="nav-item nav-auth-out">
+          <a href="auth/login.html" class="nav-link">Login</a>
+        </li>
       </ul>
     </div>
   </nav>
@@ -504,21 +599,83 @@
                 <div class="capacity-numbers" id="capacityNumbers"></div>
               </div>
             </div>
-            <button class="book-button" id="bookButton" onclick="toggleBooking()">Book This Session</button>
-            <button class="cancel-button" id="cancelButton" style="display:none;" onclick="cancelBooking()">Cancel Booking</button>
+
+            <!--
+              Book button:
+              Opens a modal where the student can submit a request
+              to join this session. The request will be sent to the
+              tutor's inbox as a pending item.
+            -->
+            <button
+              class="book-button"
+              id="bookButton"
+              type="button"
+              onclick="openRequestModal()"
+            >
+              Request to Join Session
+            </button>
           </div>
         </div>
       </div>
     </div>
   </main>
 
-  <script>
-    // ===== DEMO DATA STARTS HERE =====
+  <!--
+    Session Request Modal:
+    This popup allows logged-in students to send a join request to the tutor.
+    The request will be saved and appear in the tutor’s inbox for approval.
+  -->
+  <div id="requestOverlay" class="modal-overlay"></div>
+  <div id="requestModal" class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Request to Join</h2>
+      <p class="modal-subtitle">
+        Send a short message to the tutor about why you’d like to join this session.
+      </p>
+    </div>
 
-    // SET THIS TO FALSE TO USE THE REAL API DATA
+    <div class="modal-session-summary" id="modalSessionSummary">
+      <!-- Filled dynamically with subject, date, and time -->
+    </div>
+
+    <label class="modal-label" for="requestMessage">
+      Message to Tutor (optional)
+    </label>
+    <textarea
+      id="requestMessage"
+      class="modal-textarea"
+      placeholder="Hi, I’d like to join this session because..."
+    ></textarea>
+
+    <div class="modal-footer">
+      <button
+        class="modal-btn secondary"
+        type="button"
+        onclick="closeRequestModal()"
+      >
+        Cancel
+      </button>
+      <button
+        class="modal-btn primary"
+        type="button"
+        onclick="sendSessionRequest()"
+        id="sendRequestButton"
+      >
+        Send Request
+      </button>
+    </div>
+
+    <div id="requestStatus" class="modal-status"></div>
+  </div>
+
+  <script>
+    // ===== Demo configuration =====
+
+    // When DEMO_MODE is true, the page uses in-memory session data.
+    // When false, it calls the real backend API at /api/sessions/:id
     const DEMO_MODE = false;
 
-    // Demo session data (matching calendar data)
+    // Demo session data (used only when DEMO_MODE === true)
     const DEMO_SESSIONS = {
       1: {
         id: 1,
@@ -633,32 +790,49 @@
         status: "available"
       }
     };
-    // ===== END DEMO DATA =====
 
-    let isBooked = false;
+    // Holds the currently loaded session object
     let currentSession = null;
 
+    // References to modal DOM elements (initialized after DOM is ready)
+    let requestOverlay;
+    let requestModal;
+    let requestMessageInput;
+    let requestStatusText;
+
+    /**
+     * Reads the "id" query parameter from the URL.
+     * Example: /session.html?id=3 → returns "3"
+     */
     function getSessionId() {
       const params = new URLSearchParams(window.location.search);
-      return params.get('id');
+      return params.get("id");
     }
 
+    /**
+     * Configures the "Back" link based on the "source" query parameter.
+     * This lets us return to search, calendar, or dashboard with a proper label.
+     */
     function setupBackButton() {
       const params = new URLSearchParams(window.location.search);
-      const source = params.get('source');
-      const returnParams = params.get('returnParams');
-      const backButton = document.getElementById('backButton');
+      const source = params.get("source");
+      const returnParams = params.get("returnParams");
+      const backButton = document.getElementById("backButton");
 
       const sourceConfig = {
-        'search': { text: '← Back to Search', url: 'search.html' },
-        'calendar': { text: '← Back to Calendar', url: 'calendar.html' },
-        'dashboard': { text: '← Back to Dashboard', url: 'studentDashboard.html' }
+        search: { text: "← Back to Search", url: "search.html" },
+        calendar: { text: "← Back to Calendar", url: "calendar.html" },
+        dashboard: { text: "← Back to Dashboard", url: "studentDashboard.html" }
       };
 
-      const config = sourceConfig[source] || { text: '← Back to Calendar', url: 'calendar.html' };
+      const config =
+        sourceConfig[source] || {
+          text: "← Back to Calendar",
+          url: "calendar.html"
+        };
 
       let finalUrl = config.url;
-      if (source === 'search' && returnParams) {
+      if (source === "search" && returnParams) {
         finalUrl += decodeURIComponent(returnParams);
       }
 
@@ -666,169 +840,268 @@
       backButton.href = finalUrl;
     }
 
+    /**
+     * Formats a YYYY-MM-DD date string into a more readable form.
+     */
     function formatDate(dateStr) {
-      const date = new Date(dateStr + 'T00:00:00');
-      return date.toLocaleDateString('en-US', { 
-        weekday: 'long', 
-        month: 'long', 
-        day: 'numeric',
-        year: 'numeric'
+      const date = new Date(dateStr + "T00:00:00");
+      return date.toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric"
       });
     }
 
+    /**
+     * Formats a HH:mm 24-hour time string into a 12-hour format.
+     */
     function formatTime(time) {
-      const [hours, minutes] = time.split(':');
-      const hour = parseInt(hours);
-      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const [hours, minutes] = time.split(":");
+      const hour = parseInt(hours, 10);
+      const ampm = hour >= 12 ? "PM" : "AM";
       const displayHour = hour % 12 || 12;
       return `${displayHour}:${minutes} ${ampm}`;
     }
 
+    /**
+     * Shows an error message in the main content area.
+     */
     function showError(message) {
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('sessionContent').style.display = 'none';
-      const errorState = document.getElementById('errorState');
-      errorState.style.display = 'block';
-      errorState.querySelector('p').textContent = message;
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("sessionContent").style.display = "none";
+      const errorState = document.getElementById("errorState");
+      errorState.style.display = "block";
+      errorState.querySelector("p").textContent = message;
     }
 
+    /**
+     * Renders the session details into the page.
+     */
     function displaySession(session) {
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('sessionContent').style.display = 'block';
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("sessionContent").style.display = "block";
 
       // Header
-      const typeBadge = document.getElementById('sessionTypeBadge');
-      typeBadge.textContent = session.type.replace(/_/g, ' ');
+      const typeBadge = document.getElementById("sessionTypeBadge");
+      typeBadge.textContent = session.type.replace(/_/g, " ");
       typeBadge.className = `session-type-badge ${session.type}`;
 
-      document.getElementById('sessionTitle').textContent = session.subject;
-      document.getElementById('sessionSubtitle').textContent = `with ${session.tutor}`;
-      document.getElementById('statusBadge').textContent = session.status;
+      document.getElementById("sessionTitle").textContent = session.subject;
+      document.getElementById("sessionSubtitle").textContent = `with ${session.tutor}`;
+      document.getElementById("statusBadge").textContent = session.status;
 
       // Details
-      document.getElementById('sessionDate').textContent = formatDate(session.date);
-      document.getElementById('sessionTime').textContent = formatTime(session.time);
-      document.getElementById('sessionDuration').textContent = `${session.duration} minutes`;
-      document.getElementById('sessionLocation').textContent = session.location;
-      document.getElementById('sessionSubject').textContent = session.subject;
-      document.getElementById('sessionTypeText').textContent = 
-        session.type === 'one_on_one' ? 'One-on-One Session' : 'Open Group Session';
+      document.getElementById("sessionDate").textContent = formatDate(session.date);
+      document.getElementById("sessionTime").textContent = formatTime(session.time);
+      document.getElementById("sessionDuration").textContent = `${session.duration} minutes`;
+      document.getElementById("sessionLocation").textContent = session.location;
+      document.getElementById("sessionSubject").textContent = session.subject;
+      document.getElementById("sessionTypeText").textContent =
+        session.type === "one_on_one"
+          ? "One-on-One Session"
+          : "Open Group Session";
 
       // Tutor info
-      document.getElementById('tutorAvatar').textContent = session.tutor.charAt(0);
-      document.getElementById('tutorName').textContent = session.tutor;
-      document.getElementById('tutorRating').textContent = `⭐ ${session.tutorRating.toFixed(1)}`;
+      document.getElementById("tutorAvatar").textContent = session.tutor.charAt(0);
+      document.getElementById("tutorName").textContent = session.tutor;
+      document.getElementById("tutorRating").textContent = `⭐ ${session.tutorRating.toFixed(
+        1
+      )}`;
 
-      // Capacity (for open sessions)
+      // Capacity (for open group sessions)
       if (session.capacity) {
-        const capacityInfo = document.getElementById('capacityInfo');
-        capacityInfo.style.display = 'block';
-        const spotsLeft = session.capacity - session.enrolled;
-        document.getElementById('capacityNumbers').textContent = 
-          `${spotsLeft} / ${session.capacity}`;
+        const capacityInfo = document.getElementById("capacityInfo");
+        capacityInfo.style.display = "block";
+        const spotsLeft = session.capacity - (session.enrolled || 0);
+        document.getElementById("capacityNumbers").textContent = `${spotsLeft} / ${
+          session.capacity
+        }`;
       }
     }
 
-    function toggleBooking() {
-      isBooked = !isBooked;
-      const bookButton = document.getElementById('bookButton');
-      const cancelButton = document.getElementById('cancelButton');
+    /**
+     * Loads the session based on the URL parameter.
+     * Uses demo data or calls the real backend endpoint.
+     */
+    function loadSession() {
+      const sessionId = getSessionId();
 
-      if (isBooked) {
-        bookButton.textContent = '✓ Booked';
-        bookButton.classList.add('booked');
-        cancelButton.style.display = 'block';
-        
-        // Update capacity if it's a group session
-        if (currentSession.capacity) {
-          currentSession.enrolled += 1;
-          const spotsLeft = currentSession.capacity - currentSession.enrolled;
-          document.getElementById('capacityNumbers').textContent = 
-            `${spotsLeft} / ${currentSession.capacity}`;
-        }
-      } else {
-        bookButton.textContent = 'Book This Session';
-        bookButton.classList.remove('booked');
-        cancelButton.style.display = 'none';
+      if (!sessionId) {
+        showError("No session ID provided. Please select a session from the calendar.");
+        return;
       }
+
+      // Use demo sessions if DEMO_MODE is enabled
+      if (DEMO_MODE) {
+        setTimeout(() => {
+          const session = DEMO_SESSIONS[sessionId];
+          if (!session) {
+            showError("Session not found. It may have been cancelled or removed.");
+            return;
+          }
+          currentSession = session;
+          displaySession(session);
+        }, 400);
+        return;
+      }
+
+      // Real API call to load the session
+      fetch(`/api/sessions/${sessionId}`)
+        .then((response) => {
+          if (!response.ok) {
+            if (response.status === 404) {
+              throw new Error(
+                "Session not found. It may have been cancelled or removed."
+              );
+            }
+            throw new Error("Failed to load session details.");
+          }
+          return response.json();
+        })
+        .then((session) => {
+          currentSession = session;
+          displaySession(session);
+        })
+        .catch((error) => {
+          console.error("Error loading session:", error);
+          showError(error.message || "Failed to load session details.");
+        });
     }
 
-    function cancelBooking() {
-      if (confirm('Are you sure you want to cancel your booking?')) {
-        if (currentSession.capacity) {
-          currentSession.enrolled -= 1;
-          const spotsLeft = currentSession.capacity - currentSession.enrolled;
-          document.getElementById('capacityNumbers').textContent = 
-            `${spotsLeft} / ${currentSession.capacity}`;
-        }
-        
-        isBooked = false;
-        document.getElementById('bookButton').textContent = 'Book This Session';
-        document.getElementById('bookButton').classList.remove('booked');
-        document.getElementById('cancelButton').style.display = 'none';
-      }
+    /**
+     * Opens the "Request to Join" modal and pre-fills the summary
+     * with the current session's subject, date, and time.
+     */
+    function openRequestModal() {
+      if (!currentSession) return;
+
+      // Fill the session summary text in the modal
+      const summary = document.getElementById("modalSessionSummary");
+      summary.textContent = `${currentSession.subject} with ${currentSession.tutor} • ` +
+        `${formatDate(currentSession.date)} at ${formatTime(currentSession.time)}`;
+
+      // Clear previous message and status
+      requestMessageInput.value = "";
+      requestStatusText.textContent = "";
+      requestStatusText.className = "modal-status";
+
+      // Show overlay + modal
+      requestOverlay.style.display = "block";
+      requestModal.style.display = "block";
     }
 
+    /**
+     * Closes the "Request to Join" modal and clears temporary state.
+     */
+    function closeRequestModal() {
+      requestOverlay.style.display = "none";
+      requestModal.style.display = "none";
+      requestStatusText.textContent = "";
+      requestStatusText.className = "modal-status";
+    }
+
+    /**
+     * Sends a join request for the current session to the backend.
+     * The backend is expected to:
+     *  - Read the logged-in student from the session/cookie
+     *  - Create a new "pending" request for this session and tutor
+     *  - Make it visible in the tutor's inbox
+     */
+    function sendSessionRequest() {
+      if (!currentSession) return;
+
+      const message = requestMessageInput.value.trim();
+
+      // Disable the button while the request is being sent
+      const sendButton = document.getElementById("sendRequestButton");
+      sendButton.disabled = true;
+      requestStatusText.textContent = "Sending request...";
+      requestStatusText.className = "modal-status";
+
+      // When in demo mode, we do not hit the real API
+      if (DEMO_MODE) {
+        setTimeout(() => {
+          requestStatusText.textContent =
+            "Demo mode: request would be sent to the tutor’s inbox.";
+          requestStatusText.className = "modal-status success";
+          sendButton.disabled = false;
+        }, 600);
+        return;
+      }
+
+      // Payload sent to the backend.
+      // Note: student information should be derived from the auth session on the server.
+      const payload = {
+        sessionId: currentSession.id,
+        tutorId: currentSession.tutorId,
+        message
+      };
+
+      fetch("/api/session-requests", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        credentials: "include", // include cookies for auth
+        body: JSON.stringify(payload)
+      })
+        .then(async (response) => {
+          const data = await response.json().catch(() => ({}));
+
+          if (!response.ok) {
+            const errorMessage =
+              data.message || "Failed to send request. Please try again.";
+            throw new Error(errorMessage);
+          }
+
+          // Show a success message in the modal
+          requestStatusText.textContent =
+            "Your request has been sent to the tutor’s inbox.";
+          requestStatusText.className = "modal-status success";
+
+          // Optionally, you can automatically close the modal after a short delay
+          setTimeout(() => {
+            closeRequestModal();
+          }, 1200);
+        })
+        .catch((error) => {
+          console.error("Error sending session request:", error);
+          requestStatusText.textContent = error.message;
+          requestStatusText.className = "modal-status error";
+        })
+        .finally(() => {
+          sendButton.disabled = false;
+        });
+    }
+
+    /**
+     * Navigates to the tutor's profile page for this session.
+     */
     function viewTutorProfile() {
       if (currentSession) {
         window.location.href = `tutorProfile.html?id=${currentSession.tutorId}`;
       }
     }
 
-    function loadSession() {
-      const sessionId = getSessionId();
+    // Initialize the page once the DOM is fully loaded
+    window.addEventListener("DOMContentLoaded", () => {
+      // Cache modal-related DOM elements
+      requestOverlay = document.getElementById("requestOverlay");
+      requestModal = document.getElementById("requestModal");
+      requestMessageInput = document.getElementById("requestMessage");
+      requestStatusText = document.getElementById("requestStatus");
 
-      // Use demo data if in demo mode
-      if (DEMO_MODE) {
-        setTimeout(() => {
-          if (!sessionId) {
-            showError('No session ID provided. Please select a session from the calendar.');
-            return;
-          }
+      // Close the modal when clicking on the overlay background
+      requestOverlay.addEventListener("click", closeRequestModal);
 
-          const session = DEMO_SESSIONS[sessionId];
-          if (!session) {
-            showError('Session not found. It may have been cancelled or removed.');
-            return;
-          }
-
-          currentSession = session;
-          displaySession(session);
-        }, 500);
-        return;
-      }
-
-      // Real API fetching
-      if (!sessionId) {
-        showError('No session ID provided. Please select a session from the calendar.');
-        return;
-      }
-
-      fetch(`/api/sessions/${sessionId}`)
-        .then(response => {
-          if (!response.ok) {
-            if (response.status === 404) {
-              throw new Error('Session not found. It may have been cancelled or removed.');
-            }
-            throw new Error('Failed to load session details.');
-          }
-          return response.json();
-        })
-        .then(session => {
-          currentSession = session;
-          displaySession(session);
-        })
-        .catch(error => {
-          console.error('Error loading session:', error);
-          showError(error.message || 'Failed to load session details.');
-        });
-    }
-
-    // Setup back button and load session on page load
-    setupBackButton();
-    loadSession();
+      // Setup back button and load the session details
+      setupBackButton();
+      loadSession();
+    });
   </script>
 
+  <!-- Shared auth utilities (controls nav state, logout, etc.) -->
   <script src="js/auth.js"></script>
 </body>
 </html>
