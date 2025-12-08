@@ -253,6 +253,16 @@
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(47, 75, 165, 0.4);
         }
+        .tutor-apply-btn.pending {
+            background-color: #f59e0b;
+            cursor: default;
+            box-shadow: none;
+        }
+        .tutor-apply-btn.pending:hover {
+            background-color: #f59e0b;
+            transform: none;
+            box-shadow: none;
+        }
         .profile-image-container {
             display: flex;
             flex-direction: column;
@@ -558,7 +568,7 @@
             <div class="breadcrumbs">
                 <a href="index.html">← Back to Home</a>
             </div>
-            <a href="tutorRegistration.html" class="tutor-apply-btn">Apply To Become a Tutor!</a>
+            <a href="tutorRegistration.html" class="tutor-apply-btn" id="tutorApplyBtn">Apply To Become a Tutor!</a>
         </div>
 
         <div class="profile-header">
@@ -775,6 +785,53 @@
             aboutDropdown.classList.toggle('dropdown-active');
         }
         });
+    </script>
+
+    <!-- Redirect tutors to tutor dashboard and check application status -->
+    <script>
+        // Redirect tutors to their proper dashboard
+        async function checkUserRoleAndRedirect() {
+            try {
+                const response = await fetch('/api/auth/me', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+
+                if (data.success && data.user && data.user.role === 'Tutor') {
+                    // Tutor should not be on student dashboard - redirect them
+                    window.location.href = 'tutorDashboard.html';
+                    return;
+                }
+            } catch (error) {
+                console.error('Error checking user role:', error);
+            }
+        }
+
+        async function checkTutorApplicationStatus() {
+            const tutorApplyBtn = document.getElementById('tutorApplyBtn');
+            if (!tutorApplyBtn) return;
+
+            try {
+                const response = await fetch('/api/tutor/application-status', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+
+                if (data.success && data.hasApplication && data.status === 'pending') {
+                    tutorApplyBtn.textContent = 'Tutor Application Pending...';
+                    tutorApplyBtn.classList.add('pending');
+                    tutorApplyBtn.removeAttribute('href');
+                    tutorApplyBtn.style.pointerEvents = 'none';
+                }
+                // If rejected, keep the default "Apply" button so they can reapply
+            } catch (error) {
+                console.error('Error checking tutor application status:', error);
+            }
+        }
+
+        // Check role first, then application status
+        checkUserRoleAndRedirect();
+        checkTutorApplicationStatus();
     </script>
 
     <!-- Auth utility for managing login state and nav bar -->
