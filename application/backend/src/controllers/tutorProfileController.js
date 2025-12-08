@@ -19,22 +19,24 @@ exports.getTutorProfile = async (req, res) => {
         COALESCE(tp.years_experience, 0)     AS years_experience,
         tp.verification_status,
         tp.bio,
-        tp.profile_picture_url               AS profile_picture,
+        f.url                                AS profile_picture,
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ',') AS subjects
       FROM users u
       INNER JOIN tutor_profiles tp ON tp.user_id = u.user_id
       LEFT JOIN tutor_ratings tr   ON tr.tutor_user_id = u.user_id
       LEFT JOIN tutor_subjects ts  ON ts.tutor_user_id = u.user_id
       LEFT JOIN subjects s         ON s.subject_id = ts.subject_id
+      LEFT JOIN files f            ON f.file_id = u.profile_file_id
       WHERE u.user_id = ?
       GROUP BY
         u.user_id,
-        name,
-        rating,
-        years_experience,
+        u.first_name,
+        u.last_name,
+        tr.rating_avg,
+        tp.years_experience,
         tp.verification_status,
         tp.bio,
-        tp.profile_picture_url
+        f.url
       `,
       [tutorId]
     );
@@ -146,9 +148,9 @@ exports.getTutorReviews = async (req, res) => {
         r.created_at,
         r.rating,
         r.comment
-      FROM tutor_reviews r
-      LEFT JOIN users su ON r.student_user_id = su.user_id
-      WHERE r.tutor_user_id = ?
+      FROM reviews r
+      LEFT JOIN users su ON r.student_id = su.user_id
+      WHERE r.tutor_id = ?
       ORDER BY r.created_at DESC
       `,
       [tutorId]
