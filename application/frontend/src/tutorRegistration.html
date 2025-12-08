@@ -405,7 +405,7 @@
 
                 <div class="form-group">
                     <label for="resume">
-                        Upload Resume/CV <span class="required">*</span>
+                        Upload Resume/CV (Optional)
                     </label>
                     <div class="file-upload-container">
                         <label for="resume" class="file-upload-label">
@@ -417,11 +417,10 @@
                             name="resume"
                             class="file-upload-input"
                             accept=".pdf,.doc,.docx"
-                            required
                         />
                         <span class="file-name" id="fileName">No file chosen</span>
                     </div>
-                    <small>Upload your resume in PDF or Word format</small>
+                    <small>Upload your resume in PDF or Word format (file upload coming soon)</small>
                 </div>
 
                 <div class="form-actions">
@@ -445,27 +444,109 @@
             }
         });
 
-        // Form submission (placeholder - not connected to backend)
+        // Redirect tutors to their dashboard - they don't need this page
+        async function checkUserRoleAndRedirect() {
+            try {
+                const response = await fetch('/api/auth/me', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+
+                if (data.success && data.user && data.user.role === 'Tutor') {
+                    window.location.href = 'tutorDashboard.html';
+                    return true;
+                }
+                return false;
+            } catch (error) {
+                console.error('Error checking user role:', error);
+                return false;
+            }
+        }
+
+        // Check if user already has an application
+        async function checkApplicationStatus() {
+            // First check if user is already a tutor
+            const isTutor = await checkUserRoleAndRedirect();
+            if (isTutor) return;
+
+            try {
+                const response = await fetch('/api/tutor/application-status', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+
+                if (data.success && data.hasApplication) {
+                    const form = document.getElementById('tutorApplicationForm');
+                    const infoBox = document.querySelector('.info-box');
+
+                    if (data.status === 'pending') {
+                        form.style.display = 'none';
+                        infoBox.innerHTML = `
+                            <h3>Application Pending</h3>
+                            <p>Your tutor application is currently under review. You will be notified once a decision has been made.</p>
+                        `;
+                        infoBox.style.borderLeftColor = '#f59e0b';
+                        infoBox.style.backgroundColor = '#fef3c7';
+                    } else if (data.status === 'rejected') {
+                        infoBox.innerHTML = `
+                            <h3>Application Previously Rejected</h3>
+                            <p>Your previous application was not approved. You may submit a new application with updated information.</p>
+                        `;
+                        infoBox.style.borderLeftColor = '#ef4444';
+                        infoBox.style.backgroundColor = '#fee2e2';
+                    }
+                }
+            } catch (error) {
+                console.error('Error checking application status:', error);
+            }
+        }
+
+        // Check status on page load
+        checkApplicationStatus();
+
+        // Form submission
         const form = document.getElementById('tutorApplicationForm');
-        form.addEventListener('submit', function(e) {
+        form.addEventListener('submit', async function(e) {
             e.preventDefault();
 
-            // Get form values
-            const formData = {
-                yearsExperience: document.getElementById('yearsExperience').value,
-                hourlyRate: document.getElementById('hourlyRate').value,
-                description: document.getElementById('description').value,
-                bio: document.getElementById('bio').value,
-                resume: fileInput.files[0]?.name || 'No file'
+            const submitButton = form.querySelector('button[type="submit"]');
+            const originalText = submitButton.textContent;
+            submitButton.textContent = 'Submitting...';
+            submitButton.disabled = true;
+
+            const applicationData = {
+                yearsExperience: parseInt(document.getElementById('yearsExperience').value),
+                hourlyRate: parseFloat(document.getElementById('hourlyRate').value),
+                description: document.getElementById('description').value.trim(),
+                bio: document.getElementById('bio').value.trim()
             };
 
-            console.log('Tutor Application Data:', formData);
+            try {
+                const response = await fetch('/api/tutor/apply', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(applicationData)
+                });
 
-            // Show success message (temporary)
-            alert('Thank you for your application! Your submission has been received and will be reviewed by our team. You will receive an email notification within 2-3 business days.');
+                const data = await response.json();
 
-            // Redirect back to dashboard
-            window.location.href = 'studentDashboard.html';
+                if (data.success) {
+                    alert('Thank you for your application! Your submission has been received and will be reviewed by our team. You will be notified once a decision has been made.');
+                    window.location.href = 'studentDashboard.html';
+                } else {
+                    alert(data.message || 'Failed to submit application. Please try again.');
+                    submitButton.textContent = originalText;
+                    submitButton.disabled = false;
+                }
+            } catch (error) {
+                console.error('Error submitting application:', error);
+                alert('An error occurred while submitting your application. Please try again.');
+                submitButton.textContent = originalText;
+                submitButton.disabled = false;
+            }
         });
     </script>
 
