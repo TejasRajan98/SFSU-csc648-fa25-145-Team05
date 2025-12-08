@@ -4,6 +4,7 @@ const router = express.Router();
 const searchController = require('../controllers/searchController');
 const authController = require('../controllers/authController');
 const dashboardController = require('../controllers/dashboardController');
+const messageController = require('../controllers/messageController');
 
 
 router.get('/health', (req, res) => {
@@ -28,5 +29,8 @@ router.get('/api/sessions/:id', searchController.getSessionById);
 // Dashboard routes
 router.get('/api/dashboard/student', dashboardController.getStudentDashboard);
 router.get('/api/dashboard/tutor', dashboardController.getTutorDashboard);
+
+// Message/Request routes
+router.post('/api/session-requests', messageController.sendSessionRequest);
 
 module.exports = router;
