@@ -1049,6 +1049,28 @@
         });
     </script>
 
+    <!-- Redirect students to student dashboard -->
+    <script>
+        async function checkUserRoleAndRedirect() {
+            try {
+                const response = await fetch('/api/auth/me', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+
+                if (data.success && data.user && data.user.role === 'Student') {
+                    // Student should not be on tutor dashboard - redirect them
+                    window.location.href = 'studentDashboard.html';
+                    return;
+                }
+            } catch (error) {
+                console.error('Error checking user role:', error);
+            }
+        }
+
+        checkUserRoleAndRedirect();
+    </script>
+
     <!-- Auth utility for managing login state and nav bar -->
     <script src="js/auth.js"></script>
     <!-- Tutor dashboard data loader -->
