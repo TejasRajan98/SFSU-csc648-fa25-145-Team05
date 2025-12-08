@@ -172,7 +172,8 @@ const logout = async (req, res) => {
 };
 
 /**
- * Get current user session
+ * Get current user - fetches fresh role from database
+ * This ensures role changes (e.g., Student -> Tutor) are reflected immediately
  */
 const getCurrentUser = async (req, res) => {
   if (!req.session.userId) {
@@ -182,16 +183,46 @@ const getCurrentUser = async (req, res) => {
     });
   }
 
-  return res.status(200).json({
-    success: true,
-    user: {
-      userId: req.session.userId,
-      email: req.session.email,
-      firstName: req.session.firstName,
-      lastName: req.session.lastName,
-      role: req.session.role
+  try {
+    // Fetch current role from database (in case it was changed by admin)
+    const [users] = await pool.query(
+      'SELECT role FROM users WHERE user_id = ?',
+      [req.session.userId]
+    );
+
+    if (users.length === 0) {
+      // User no longer exists - clear session
+      req.session.destroy();
+      return res.status(401).json({
+        success: false,
+        message: 'User not found'
+      });
     }
-  });
+
+    const currentRole = users[0].role;
+
+    // Update session if role changed
+    if (req.session.role !== currentRole) {
+      req.session.role = currentRole;
+    }
+
+    return res.status(200).json({
+      success: true,
+      user: {
+        userId: req.session.userId,
+        email: req.session.email,
+        firstName: req.session.firstName,
+        lastName: req.session.lastName,
+        role: currentRole
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching current user:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch user data'
+    });
+  }
 };
 
 module.exports = {
