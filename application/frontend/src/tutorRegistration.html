@@ -282,6 +282,35 @@
         .info-box li {
             margin-bottom: 0.25rem;
         }
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 9999;
+            opacity: 0;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            max-width: 90%;
+            text-align: center;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+        .toast.info {
+            background: #2f4ba5;
+        }
+        .toast.success {
+            background: #10b981;
+        }
+        .toast.error {
+            background: #ef4444;
+        }
         @media (max-width: 768px) {
             .form-container {
                 padding: 1.5rem;
@@ -431,7 +460,20 @@
         </div>
     </main>
 
+    <div id="toast" class="toast"></div>
+
     <script>
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + type;
+            void toast.offsetWidth;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
         // File upload display
         const fileInput = document.getElementById('resume');
         const fileNameDisplay = document.getElementById('fileName');
@@ -534,16 +576,18 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    alert('Thank you for your application! Your submission has been received and will be reviewed by our team. You will be notified once a decision has been made.');
-                    window.location.href = 'studentDashboard.html';
+                    showToast('Application submitted successfully! Redirecting...', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'studentDashboard.html';
+                    }, 1500);
                 } else {
-                    alert(data.message || 'Failed to submit application. Please try again.');
+                    showToast(data.message || 'Failed to submit application. Please try again.', 'error');
                     submitButton.textContent = originalText;
                     submitButton.disabled = false;
                 }
             } catch (error) {
                 console.error('Error submitting application:', error);
-                alert('An error occurred while submitting your application. Please try again.');
+                showToast('An error occurred while submitting your application. Please try again.', 'error');
                 submitButton.textContent = originalText;
                 submitButton.disabled = false;
             }

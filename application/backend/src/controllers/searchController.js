@@ -181,6 +181,7 @@ exports.search = async (req, res) => {
       LEFT JOIN departments d      ON c.department_id = d.department_id
       WHERE tp.verification_status = 'verified'
         AND sess.status IN ('scheduled', 'active')
+        AND DATE(sess.start_time) >= CURDATE()
     `;
 
     const sessionParams = [];

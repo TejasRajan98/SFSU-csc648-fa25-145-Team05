@@ -4,6 +4,47 @@
 
 const AUTH_API_URL = `${window.location.origin}/api/auth`;
 
+/**
+ * Show a toast notification message
+ */
+function showAuthToast(message, type = 'info') {
+    // Create toast element if it doesn't exist
+    let toast = document.getElementById('auth-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'auth-toast';
+        toast.style.cssText = `
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 9999;
+            opacity: 0;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            max-width: 90%;
+            text-align: center;
+            color: white;
+        `;
+        document.body.appendChild(toast);
+    }
+
+    toast.textContent = message;
+    toast.style.background = type === 'error' ? '#ef4444' : type === 'success' ? '#10b981' : '#2f4ba5';
+
+    // Trigger show animation
+    void toast.offsetWidth;
+    toast.style.transform = 'translateX(-50%) translateY(0)';
+    toast.style.opacity = '1';
+
+    setTimeout(() => {
+        toast.style.transform = 'translateX(-50%) translateY(100px)';
+        toast.style.opacity = '0';
+    }, 4000);
+}
+
 // Global user state
 let currentUser = null;
 
@@ -213,11 +254,11 @@ async function handleLogout() {
             window.location.href = `${window.location.origin}/index.html`;
         } else {
             console.error('Logout failed');
-            alert('Logout failed. Please try again.');
+            showAuthToast('Logout failed. Please try again.', 'error');
         }
     } catch (error) {
         console.error('Logout error:', error);
-        alert('Logout failed. Please try again.');
+        showAuthToast('Logout failed. Please try again.', 'error');
     }
 }
 

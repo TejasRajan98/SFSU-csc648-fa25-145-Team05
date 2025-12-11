@@ -363,6 +363,36 @@
       border-left-color: #f59e0b;
     }
 
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #333;
+      color: white;
+      padding: 1rem 2rem;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 9999;
+      opacity: 0;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      max-width: 90%;
+      text-align: center;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+    .toast.info {
+      background: #2f4ba5;
+    }
+    .toast.success {
+      background: #10b981;
+    }
+    .toast.error {
+      background: #ef4444;
+    }
+
     @media (max-width: 768px) {
       .calendar-header {
         flex-direction: column;
@@ -452,7 +482,20 @@
     </div>
   </div>
 
+  <div id="toast" class="toast"></div>
+
   <script>
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast ' + type;
+      void toast.offsetWidth;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 4000);
+    }
+
     // Demo tutoring sessions
     const DEMO_SESSIONS = [
       {
@@ -711,8 +754,8 @@
     }
 
     function bookSession(sessionId) {
-      alert(`Booking session ${sessionId}. This feature will be implemented soon!`);
       closeModal();
+      showToast('This feature will be implemented soon!', 'info');
     }
 
     // Initialize calendar
