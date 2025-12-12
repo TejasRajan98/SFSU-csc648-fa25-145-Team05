@@ -11,89 +11,52 @@
     gtag('config', 'G-42SQV5RQNV');
   </script>
   <meta charset="UTF-8" />
-  <title>Calendar - EduGator</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendar - EduGator</title>
+  <script>
+    // Check localStorage and set data-auth attribute immediately
+    (function() {
+      const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+      document.documentElement.setAttribute('data-auth', isLoggedIn ? 'in' : 'out');
+    })();
+  </script>
   <style>
-    * { 
-      margin: 0; 
-      padding: 0; 
-      box-sizing: border-box; 
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background-color: #f4f4f4; }
+    nav { background-color: #333; }
+    .nav-container { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; gap: 2rem; height: 70px; }
+    .nav-left { display: flex; align-items: center; gap: 2rem; flex: 1; min-height: 38px; }
+    .logo img { height: 30px; width: auto; display: block; }
+    .nav-menu { list-style: none; display: flex; gap: 2rem; align-items: center; }
+    .nav-item { position: relative; display: flex; align-items: center; }
+    .nav-link { color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 4px; transition: background-color .3s; display: flex; align-items: center; }
+    /* Auth-based nav visibility */
+    .nav-auth-in {
+      display: none !important;
     }
-    body { 
-      font-family: Arial, sans-serif; 
-      background-color: #f4f4f4; 
+    html[data-auth="in"] .nav-auth-in {
+      display: flex !important;
     }
-    nav { 
-      background-color: #333; 
-      padding: 1rem 0; 
+    html[data-auth="in"] .nav-auth-out {
+      display: none !important;
     }
-    .nav-container {
-      max-width: 1200px; 
-      margin: 0 auto; 
-      display: flex; 
-      justify-content: space-between;
-      align-items: center; 
-      padding: 0 2rem; 
-      gap: 2rem;
+    html[data-auth="out"] .nav-auth-in {
+      display: none !important;
     }
-    .nav-left { 
-      display: flex; 
-      align-items: center; 
-      gap: 2rem; 
-      flex: 1;
-      min-height: 38px;
+    .inbox-icon img {
+      height: 24px;
+      width: 24px;
+      display: block;
+      filter: brightness(0) invert(1);
     }
-    .logo img { 
-      height: 30px; 
-      width: auto; 
-      display: block; 
-    }
-    .nav-menu { 
-      list-style: none; 
-      display: flex; 
-      gap: 2rem; 
-    }
-    .nav-item { 
-      position: relative; 
-    }
-    .nav-link {
-      color: white; 
-      text-decoration: none; 
-      padding: 0.5rem 1rem; 
-      border-radius: 4px;
-      transition: background-color 0.3s;
-    }
-    .nav-link:hover { 
-      background-color: #555; 
-    }
-    .dropdown {
-      position: absolute; 
-      top: 100%; 
-      left: 0; 
-      background-color: #444; 
-      min-width: 200px;
-      border-radius: 4px; 
-      box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
-      display: none; 
-      z-index: 1000;
-    }
-    .nav-item:hover .dropdown { 
-      display: block; 
-    }
-    .dropdown-item {
-      display: block; 
-      color: white; 
-      text-decoration: none; 
-      padding: 0.75rem 1rem;
-      border-bottom: 1px solid #555; 
-      transition: background-color 0.3s;
-    }
-    .dropdown-item:hover { 
-      background-color: #555; 
-    }
-    .dropdown-item:last-child { 
-      border-bottom: none; 
-    }
+    .nav-link:hover { background-color: #555; }
+    .dropdown { position: absolute; top: 100%; left: 0; background-color: #444; min-width: 200px; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,.1); display: none; z-index: 1000; }
+    /* Change hover to a class that JS can control on mobile/desktop */
+    .nav-item:hover .dropdown, .dropdown-active { display: block; } 
+    .dropdown-item { display: block; color: white; text-decoration: none; padding: .75rem 1rem; border-bottom: 1px solid #555; transition: background-color .3s; }
+    .dropdown-item:hover { background-color: #555; }
+    .dropdown-item:last-child { border-bottom: none; }
+
 
     .page {
       max-width: 1200px; 
@@ -391,8 +354,10 @@
       <ul class="nav-menu">
         <li class="nav-item"><a href="index.html" class="nav-link">Home</a></li>
         <li class="nav-item">
-          <a href="#" class="nav-link">About</a>
-          <div class="dropdown">
+          <!-- Added ID to the about link -->
+          <a href="#" class="nav-link" id="aboutLink">About</a>
+          <!-- Added ID to the dropdown -->
+          <div class="dropdown" id="aboutDropdown">
             <a href="about/about-grady.html" class="dropdown-item">Grady Walworth - Team Lead</a>
             <a href="about/about-michael.html" class="dropdown-item">Michael Thompson - Github Lead</a>
             <a href="about/about-tejas.html" class="dropdown-item">Tejas Rajan - Frontend Lead</a>
@@ -401,7 +366,13 @@
             <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
           </div>
         </li>
-        <li class="nav-item"><a href="auth/login.html" class="nav-link">Login</a></li>
+        <li class="nav-item nav-auth-in" id="inbox-placeholder">
+          <a href="inbox.html" class="nav-link inbox-icon">
+            <img src="public/inbox-icon.png" alt="Messages">
+          </a>
+        </li>
+        <li class="nav-item nav-auth-in" id="profile-placeholder"><a href="studentDashboard.html" class="nav-link">Profile</a></li>
+        <li class="nav-item nav-auth-out"><a href="auth/login.html" class="nav-link">Login</a></li>
       </ul>
     </div>
   </nav>
