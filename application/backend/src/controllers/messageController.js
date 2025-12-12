@@ -463,6 +463,63 @@ const searchUsers = async (req, res) => {
   }
 };
 
+/**
+ * Delete a message (permanently removes from database)
+ */
+const deleteMessage = async (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'You must be logged in'
+    });
+  }
+
+  const userId = req.session.userId;
+  const messageId = req.params.id;
+
+  try {
+    // First verify the user owns this message (either sender or receiver)
+    const [messages] = await pool.query(
+      `SELECT sender_id, receiver_id FROM messages WHERE message_id = ?`,
+      [messageId]
+    );
+
+    if (messages.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Message not found'
+      });
+    }
+
+    const message = messages[0];
+
+    // Only allow deletion if user is the sender or receiver
+    if (message.sender_id !== userId && message.receiver_id !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'You do not have permission to delete this message'
+      });
+    }
+
+    // Delete the message
+    await pool.query(
+      `DELETE FROM messages WHERE message_id = ?`,
+      [messageId]
+    );
+
+    return res.json({
+      success: true,
+      message: 'Message deleted successfully'
+    });
+  } catch (error) {
+    console.error('Error deleting message:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete message'
+    });
+  }
+};
+
 module.exports = {
   sendSessionRequest,
   getInboxMessages,
@@ -470,5 +527,6 @@ module.exports = {
   sendMessage,
   markMessageAsRead,
   getUnreadCount,
-  searchUsers
+  searchUsers,
+  deleteMessage
 };

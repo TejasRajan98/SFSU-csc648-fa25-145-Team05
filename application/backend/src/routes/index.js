@@ -42,6 +42,7 @@ router.get('/api/messages/inbox', messageController.getInboxMessages);
 router.get('/api/messages/sent', messageController.getSentMessages);
 router.post('/api/messages', messageController.sendMessage);
 router.patch('/api/messages/:id/read', messageController.markMessageAsRead);
+router.delete('/api/messages/:id', messageController.deleteMessage);
 router.get('/api/messages/unread-count', messageController.getUnreadCount);
 router.get('/api/users/search', messageController.searchUsers);
 
