@@ -99,8 +99,11 @@
     html[data-auth="out"] .nav-auth-in {
       display: none !important;
     }
-    .inbox-icon {
-      font-size: 1.6rem;
+    .inbox-icon img {
+      height: 24px;
+      width: 24px;
+      display: block;
+      filter: brightness(0) invert(1);
     }
     .dropdown {
       position: absolute;
@@ -495,8 +498,10 @@
             <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
           </div>
         </li>
-        <li class="nav-item nav-auth-in">
-          <a href="inbox.html" class="nav-link inbox-icon">✉</a>
+        <li class="nav-item nav-auth-in" id="inbox-placeholder">
+          <a href="inbox.html" class="nav-link inbox-icon">
+            <img src="public/inbox-icon.png" alt="Messages">
+          </a>
         </li>
         <li class="nav-item nav-auth-in">
           <a href="studentDashboard.html" class="nav-link">Profile</a>
