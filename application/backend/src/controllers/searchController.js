@@ -163,8 +163,8 @@ exports.search = async (req, res) => {
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
         SUBSTRING_INDEX(
           GROUP_CONCAT(
-            DISTINCT CONCAT(d.code, ' ', c.course_number)
-            ORDER BY d.code, c.course_number
+            DISTINCT c.course_number
+            ORDER BY c.course_number
             SEPARATOR ', '
           ),
           ', ',
@@ -181,6 +181,7 @@ exports.search = async (req, res) => {
       LEFT JOIN departments d      ON c.department_id = d.department_id
       WHERE tp.verification_status = 'verified'
         AND sess.status IN ('scheduled', 'active')
+        AND DATE(sess.start_time) >= CURDATE()
     `;
 
     const sessionParams = [];
@@ -244,8 +245,8 @@ exports.search = async (req, res) => {
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
         SUBSTRING_INDEX(
           GROUP_CONCAT(
-            DISTINCT CONCAT(d.code, ' ', c.course_number)
-            ORDER BY d.code, c.course_number
+            DISTINCT c.course_number
+            ORDER BY c.course_number
             SEPARATOR ', '
           ),
           ', ',
@@ -339,6 +340,108 @@ exports.search = async (req, res) => {
     console.error('Database error:', error.message);
     res.status(500).json({
       error: 'Database query failed',
+      message: error.message,
+    });
+  }
+};
+
+exports.getSessionById = async (req, res) => {
+  try {
+    const sessionId = req.params.id;
+
+    if (!sessionId || isNaN(parseInt(sessionId))) {
+      return res.status(400).json({ error: 'Invalid session ID' });
+    }
+
+    const query = `
+      SELECT
+        sess.session_id,
+        sess.start_time,
+        sess.end_time,
+        sess.session_type,
+        sess.capacity,
+        sess.location_details,
+        sess.status,
+        CONCAT(u.first_name, ' ', u.last_name) AS tutor_name,
+        u.user_id AS tutor_id,
+        COALESCE(tr.rating_avg, 0) AS tutor_rating,
+        GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
+        SUBSTRING_INDEX(
+          GROUP_CONCAT(
+            DISTINCT c.course_number
+            ORDER BY c.course_number
+            SEPARATOR ', '
+          ),
+          ', ',
+          3
+        ) AS courses
+      FROM sessions sess
+      INNER JOIN users u           ON sess.tutor_id = u.user_id
+      INNER JOIN tutor_profiles tp ON u.user_id = tp.user_id
+      LEFT JOIN tutor_ratings tr   ON u.user_id = tr.tutor_user_id
+      LEFT JOIN tutor_subjects ts  ON u.user_id = ts.tutor_user_id
+      LEFT JOIN subjects s         ON ts.subject_id = s.subject_id
+      LEFT JOIN tutor_courses tc   ON u.user_id = tc.tutor_user_id
+      LEFT JOIN courses c          ON tc.course_id = c.course_id
+      LEFT JOIN departments d      ON c.department_id = d.department_id
+      WHERE sess.session_id = ?
+      GROUP BY
+        sess.session_id,
+        sess.start_time,
+        sess.end_time,
+        sess.session_type,
+        sess.capacity,
+        sess.location_details,
+        sess.status,
+        u.user_id,
+        u.first_name,
+        u.last_name,
+        tr.rating_avg
+    `;
+
+    const [rows] = await pool.execute(query, [sessionId]);
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Session not found' });
+    }
+
+    const row = rows[0];
+
+    // Get current enrollment count from session_attendees
+    const [attendeeRows] = await pool.execute(
+      'SELECT COUNT(*) AS enrolled FROM session_attendees WHERE session_id = ?',
+      [sessionId]
+    );
+    const enrolled = attendeeRows[0]?.enrolled || 0;
+
+    // Calculate duration in minutes
+    const startTime = new Date(row.start_time);
+    const endTime = new Date(row.end_time);
+    const duration = Math.round((endTime - startTime) / (1000 * 60));
+
+    const session = {
+      id: row.session_id,
+      tutor: row.tutor_name,
+      tutorId: row.tutor_id,
+      tutorRating: parseFloat(row.tutor_rating) || 0,
+      date: startTime.toISOString().split('T')[0],
+      time: startTime.toTimeString().slice(0, 5),
+      duration: duration,
+      type: row.session_type,
+      subject: row.subjects ? row.subjects.split(', ')[0] : 'General Tutoring',
+      subjects: row.subjects ? row.subjects.split(', ').filter(Boolean) : [],
+      courses: row.courses ? row.courses.split(', ').filter(Boolean) : [],
+      location: row.location_details || 'TBD',
+      capacity: row.capacity,
+      enrolled: enrolled,
+      status: row.status,
+    };
+
+    res.json(session);
+  } catch (error) {
+    console.error('Database error fetching session:', error.message);
+    res.status(500).json({
+      error: 'Failed to fetch session',
       message: error.message,
     });
   }

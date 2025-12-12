@@ -79,24 +79,26 @@ async function checkAuthStatus() {
 async function updateNavBar() {
     const navMenu = document.querySelector('.nav-menu');
 
-    if (!navMenu) return;
-
     // Find the login nav item
-    const loginNavItem = Array.from(navMenu.children).find(item => {
-        const link = item.querySelector('.nav-link');
-        return link && (link.textContent.trim() === 'Login' || link.textContent.trim() === 'Logout');
-    });
-
-    if (!loginNavItem) return;
+    let loginNavItem = null;
+    if (navMenu) {
+        loginNavItem = Array.from(navMenu.children).find(item => {
+            const link = item.querySelector('.nav-link');
+            return link && (link.textContent.trim() === 'Login' || link.textContent.trim() === 'Logout');
+        });
+    }
 
     // First, check cached auth state for instant update (no flicker)
     const cachedAuthState = getCachedAuthState();
-    if (cachedAuthState) {
+    if (cachedAuthState && navMenu && loginNavItem) {
         updateNavBarLoggedIn(navMenu, loginNavItem, cachedAuthState);
     }
 
-    // Then verify with API in the background
+    // ALWAYS verify with API to ensure cache is updated with current role
     const user = await checkAuthStatus();
+
+    // If we don't have nav elements, at least the cache is now updated
+    if (!navMenu || !loginNavItem) return;
 
     // Only update if the state changed (prevents unnecessary re-renders)
     const isCurrentlyLoggedIn = !!cachedAuthState;
