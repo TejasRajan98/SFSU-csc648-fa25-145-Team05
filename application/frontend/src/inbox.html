@@ -621,7 +621,7 @@
       <ul class="folder-list">
         <li class="folder-item active" onclick="switchFolder('inbox')">
           <span>📥 Inbox</span>
-          <span class="unread-count" id="inboxCount">3</span>
+          <span class="unread-count" id="inboxCount" style="display: none;">0</span>
         </li>
         <li class="folder-item" onclick="switchFolder('sent')">
           <span>📤 Sent</span>
@@ -672,8 +672,8 @@
       <div class="modal-body">
         <form id="composeForm">
           <div class="form-group">
-            <label for="to">To:</label>
-            <input type="email" id="to" placeholder="recipient@example.com" required>
+            <label for="to">To (email):</label>
+            <input type="email" id="to" placeholder="recipient@sfsu.edu" required data-user-id="">
           </div>
           <div class="form-group">
             <label for="subject">Subject:</label>
@@ -729,62 +729,28 @@
       document.getElementById('confirmModal').classList.remove('active');
     }
 
-    // Demo Messages Data
-    const DEMO_MESSAGES = {
-      inbox: [
-        {
-          id: 1,
-          from: "Dr. Sarah Johnson",
-          subject: "Session Confirmation - Data Structures",
-          preview: "Your session has been confirmed for November 15th at 2:00 PM in Library Room 204...",
-          body: "Hi there,\n\nYour tutoring session has been confirmed for November 15th at 2:00 PM in Library Room 204. Please bring your laptop and any questions you have about binary trees and sorting algorithms.\n\nLooking forward to our session!\n\nBest regards,\nDr. Sarah Johnson",
-          date: "2025-11-10T14:30:00",
-          unread: true
-        },
-        {
-          id: 2,
-          from: "EduGator Support",
-          subject: "Welcome to EduGator!",
-          preview: "Thank you for joining our tutoring platform. Here's how to get started...",
-          body: "Welcome to EduGator!\n\nWe're excited to have you on our platform. Here are some quick tips to get you started:\n\n1. Search for tutors by subject or name\n2. Book sessions directly through tutor profiles\n3. Rate and review your experiences\n4. Connect with tutors via messaging\n\nIf you have any questions, feel free to reach out to our support team.\n\nHappy learning!\nThe EduGator Team",
-          date: "2025-11-09T10:00:00",
-          unread: true
-        },
-        {
-          id: 3,
-          from: "Prof. Michael Chen",
-          subject: "Re: Question about Algorithm Complexity",
-          preview: "Thanks for your question! Let me explain Big O notation in more detail...",
-          body: "Hi,\n\nGreat question about algorithm complexity! Big O notation describes the worst-case scenario for time complexity. For example:\n\n- O(1): Constant time\n- O(log n): Logarithmic time\n- O(n): Linear time\n- O(n²): Quadratic time\n\nI've attached some practice problems that will help you understand these concepts better. We can also go over them in our next session if you'd like.\n\nLet me know if you need any clarification!\n\nBest,\nProf. Chen",
-          date: "2025-11-08T16:45:00",
-          unread: true
-        }
-      ],
-      sent: [
-        {
-          id: 5,
-          from: "You",
-          to: "Dr. Sarah Johnson",
-          subject: "Request for Tutoring Session",
-          preview: "Hi Dr. Johnson, I would like to schedule a tutoring session...",
-          body: "Hi Dr. Johnson,\n\nI would like to schedule a tutoring session to help me understand binary search trees. I'm particularly struggling with balancing and rotation operations.\n\nWould you have any availability next week?\n\nThank you!",
-          date: "2025-11-05T14:30:00",
-          unread: false
-        }
-      ],
-      drafts: [],
-      trash: []
-    };
-
+    // Message data from API
+    let inboxMessages = [];
+    let sentMessages = [];
     let currentFolder = 'inbox';
     let selectedMessage = null;
+    let isLoading = false;
+
+    // Extract preview from message body
+    function extractPreview(body) {
+      // Get first 100 chars
+      if (body.length > 100) {
+        return body.substring(0, 97) + '...';
+      }
+      return body;
+    }
 
     function formatDate(dateString) {
       const date = new Date(dateString);
       const now = new Date();
       const diff = now - date;
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      
+
       if (days === 0) {
         return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
       } else if (days === 1) {
@@ -796,10 +762,127 @@
       }
     }
 
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Fetch inbox messages from API
+    async function fetchInboxMessages() {
+      try {
+        const response = await fetch('/api/messages/inbox', {
+          credentials: 'include'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          inboxMessages = data.messages.map(msg => ({
+            id: msg.id,
+            from: msg.from,
+            fromId: msg.fromId,
+            fromEmail: msg.fromEmail,
+            subject: msg.subject || 'No Subject',
+            preview: extractPreview(msg.body),
+            body: msg.body,
+            date: msg.date,
+            unread: msg.unread
+          }));
+        } else {
+          console.error('Failed to fetch inbox:', data.message);
+          inboxMessages = [];
+        }
+      } catch (error) {
+        console.error('Error fetching inbox:', error);
+        inboxMessages = [];
+      }
+    }
+
+    // Fetch sent messages from API
+    async function fetchSentMessages() {
+      try {
+        const response = await fetch('/api/messages/sent', {
+          credentials: 'include'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          sentMessages = data.messages.map(msg => ({
+            id: msg.id,
+            from: 'You',
+            to: msg.to,
+            toId: msg.toId,
+            toEmail: msg.toEmail,
+            subject: msg.subject || 'No Subject',
+            preview: extractPreview(msg.body),
+            body: msg.body,
+            date: msg.date,
+            unread: false
+          }));
+        } else {
+          console.error('Failed to fetch sent:', data.message);
+          sentMessages = [];
+        }
+      } catch (error) {
+        console.error('Error fetching sent:', error);
+        sentMessages = [];
+      }
+    }
+
+    // Load all messages
+    async function loadMessages() {
+      isLoading = true;
+      renderMessageList(); // Show loading state
+
+      await Promise.all([fetchInboxMessages(), fetchSentMessages()]);
+
+      isLoading = false;
+      renderMessageList();
+      updateUnreadCount();
+    }
+
+    // Update unread count badge
+    async function updateUnreadCount() {
+      const countEl = document.getElementById('inboxCount');
+      try {
+        const response = await fetch('/api/messages/unread-count', {
+          credentials: 'include'
+        });
+        const data = await response.json();
+
+        if (countEl && data.success) {
+          const count = parseInt(data.unreadCount) || 0;
+          countEl.textContent = count;
+          countEl.style.display = count > 0 ? 'inline-block' : 'none';
+        } else if (countEl) {
+          // Hide badge if not logged in or error
+          countEl.style.display = 'none';
+        }
+      } catch (error) {
+        console.error('Error fetching unread count:', error);
+        // Hide badge on error
+        if (countEl) {
+          countEl.style.display = 'none';
+        }
+      }
+    }
+
+    function getCurrentMessages() {
+      if (currentFolder === 'inbox') return inboxMessages;
+      if (currentFolder === 'sent') return sentMessages;
+      return [];
+    }
+
     function renderMessageList() {
-      const messages = DEMO_MESSAGES[currentFolder];
       const listEl = document.getElementById('messageList');
-      
+
+      if (isLoading) {
+        listEl.innerHTML = '<div class="empty-state">Loading messages...</div>';
+        return;
+      }
+
+      const messages = getCurrentMessages();
+
       if (messages.length === 0) {
         listEl.innerHTML = '<div class="empty-state">No messages in this folder</div>';
         return;
@@ -808,26 +891,24 @@
       listEl.innerHTML = messages.map(msg => `
         <div class="message-item ${msg.unread ? 'unread' : ''}" onclick="openMessage(${msg.id})">
           <div>
-            <div class="message-sender">${msg.from}</div>
-            <div class="message-subject">${msg.subject}</div>
-            <div class="message-preview">${msg.preview}</div>
+            <div class="message-sender">${escapeHtml(currentFolder === 'sent' ? 'To: ' + msg.to : msg.from)}</div>
+            <div class="message-subject">${escapeHtml(msg.subject)}</div>
+            <div class="message-preview">${escapeHtml(msg.preview)}</div>
           </div>
           <div class="message-time">${formatDate(msg.date)}</div>
         </div>
       `).join('');
-
-      // Update unread count
-      const unreadCount = messages.filter(m => m.unread).length;
-      const countEl = document.getElementById('inboxCount');
-      if (countEl) {
-        countEl.textContent = unreadCount;
-        countEl.style.display = unreadCount > 0 ? 'inline-block' : 'none';
-      }
     }
 
-    function switchFolder(folder) {
+    async function switchFolder(folder) {
+      // Only inbox and sent are supported
+      if (folder !== 'inbox' && folder !== 'sent') {
+        showToast('This folder is not available yet', 'info');
+        return;
+      }
+
       currentFolder = folder;
-      
+
       // Update active folder
       document.querySelectorAll('.folder-item').forEach(item => {
         item.classList.remove('active');
@@ -836,25 +917,40 @@
 
       // Close detail view
       closeDetail();
-      
+
       // Render messages
       renderMessageList();
     }
 
-    function openMessage(id) {
-      const messages = DEMO_MESSAGES[currentFolder];
+    async function openMessage(id) {
+      const messages = getCurrentMessages();
       const message = messages.find(m => m.id === id);
-      
+
       if (!message) return;
 
-      // Mark as read
-      message.unread = false;
-      
+      // Mark as read if it's an inbox message and unread
+      if (currentFolder === 'inbox' && message.unread) {
+        try {
+          await fetch(`/api/messages/${id}/read`, {
+            method: 'PATCH',
+            credentials: 'include'
+          });
+          message.unread = false;
+          updateUnreadCount();
+          // Also update the navbar badge
+          if (window.authUtils && window.authUtils.refreshInboxBadge) {
+            window.authUtils.refreshInboxBadge();
+          }
+        } catch (error) {
+          console.error('Error marking message as read:', error);
+        }
+      }
+
       selectedMessage = message;
 
       // Populate detail view
       document.getElementById('detailSubject').textContent = message.subject;
-      document.getElementById('detailFrom').textContent = message.from;
+      document.getElementById('detailFrom').textContent = currentFolder === 'sent' ? 'To: ' + message.to : message.from;
       document.getElementById('detailDate').textContent = new Date(message.date).toLocaleString();
       document.getElementById('detailBody').textContent = message.body;
 
@@ -872,69 +968,112 @@
       selectedMessage = null;
     }
 
-    function openCompose() {
+    function openCompose(prefillTo = '', prefillToId = null) {
       document.getElementById('composeModal').classList.add('active');
+      if (prefillTo) {
+        document.getElementById('to').value = prefillTo;
+        if (prefillToId) {
+          document.getElementById('to').dataset.userId = prefillToId;
+        }
+      }
     }
 
     function closeCompose() {
       document.getElementById('composeModal').classList.remove('active');
       document.getElementById('composeForm').reset();
+      document.getElementById('to').dataset.userId = '';
     }
 
     function replyToMessage() {
       if (!selectedMessage) return;
-      
-      document.getElementById('to').value = selectedMessage.from;
-      document.getElementById('subject').value = 'Re: ' + selectedMessage.subject;
+
+      if (currentFolder === 'inbox') {
+        // Reply to sender
+        document.getElementById('to').value = selectedMessage.fromEmail || selectedMessage.from;
+        document.getElementById('to').dataset.userId = selectedMessage.fromId || '';
+      } else {
+        // Reply to recipient (for sent messages)
+        document.getElementById('to').value = selectedMessage.toEmail || selectedMessage.to;
+        document.getElementById('to').dataset.userId = selectedMessage.toId || '';
+      }
+      // Prefill subject with Re: if not already there
+      const originalSubject = selectedMessage.subject || '';
+      const replySubject = originalSubject.startsWith('Re: ') ? originalSubject : 'Re: ' + originalSubject;
+      document.getElementById('subject').value = replySubject;
       openCompose();
     }
 
     function deleteMessage() {
-      if (!selectedMessage) return;
-
-      showConfirm('Are you sure you want to delete this message?', function() {
-        const messages = DEMO_MESSAGES[currentFolder];
-        const index = messages.findIndex(m => m.id === selectedMessage.id);
-
-        if (index > -1) {
-          messages.splice(index, 1);
-          closeDetail();
-          renderMessageList();
-          showToast('Message deleted', 'success');
-        }
-      });
+      // Note: Delete is not implemented in the backend yet
+      // For now, just show a message
+      showToast('Delete functionality coming soon', 'info');
     }
 
-    function sendMessage() {
+    async function sendMessage() {
       const form = document.getElementById('composeForm');
-      
+
       if (!form.checkValidity()) {
         form.reportValidity();
         return;
       }
 
-      const to = document.getElementById('to').value;
-      const subject = document.getElementById('subject').value;
-      const body = document.getElementById('body').value;
+      const toInput = document.getElementById('to');
+      const toValue = toInput.value.trim();
+      const toUserId = toInput.dataset.userId;
+      const subject = document.getElementById('subject').value.trim();
+      const body = document.getElementById('body').value.trim();
 
-      // Add to sent folder
-      DEMO_MESSAGES.sent.unshift({
-        id: Date.now(),
-        from: 'You',
-        to: to,
-        subject: subject,
-        preview: body.substring(0, 100) + '...',
-        body: body,
-        date: new Date().toISOString(),
-        unread: false
-      });
+      if (!toValue) {
+        showToast('Please enter a recipient email', 'error');
+        return;
+      }
 
-      showToast('Message sent successfully!', 'success');
-      closeCompose();
+      if (!subject) {
+        showToast('Please enter a subject', 'error');
+        return;
+      }
+
+      if (!body) {
+        showToast('Please enter a message', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            receiverId: toUserId || null,
+            receiverEmail: toValue,
+            subject: subject,
+            message: body
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showToast(`Message sent to ${data.recipient}!`, 'success');
+          closeCompose();
+          // Refresh sent messages
+          await fetchSentMessages();
+          if (currentFolder === 'sent') {
+            renderMessageList();
+          }
+        } else {
+          showToast(data.message || 'Failed to send message', 'error');
+        }
+      } catch (error) {
+        console.error('Error sending message:', error);
+        showToast('Failed to send message. Please try again.', 'error');
+      }
     }
 
-    // Initialize
-    renderMessageList();
+    // Initialize - load messages when page loads
+    loadMessages();
   </script>
 
   <script>

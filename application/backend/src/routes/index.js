@@ -37,6 +37,14 @@ router.get('/api/tutor/application-status', tutorController.getApplicationStatus
 // Message/Request routes
 router.post('/api/session-requests', messageController.sendSessionRequest);
 
+// Inbox/Message routes
+router.get('/api/messages/inbox', messageController.getInboxMessages);
+router.get('/api/messages/sent', messageController.getSentMessages);
+router.post('/api/messages', messageController.sendMessage);
+router.patch('/api/messages/:id/read', messageController.markMessageAsRead);
+router.get('/api/messages/unread-count', messageController.getUnreadCount);
+router.get('/api/users/search', messageController.searchUsers);
+
 // Tutor profile routes
 router.get('/api/tutors/:id', tutorProfileController.getTutorProfile);
 router.get('/api/tutors/:id/sessions', tutorProfileController.getTutorSessions);

@@ -163,8 +163,8 @@ exports.search = async (req, res) => {
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
         SUBSTRING_INDEX(
           GROUP_CONCAT(
-            DISTINCT CONCAT(d.code, ' ', c.course_number)
-            ORDER BY d.code, c.course_number
+            DISTINCT c.course_number
+            ORDER BY c.course_number
             SEPARATOR ', '
           ),
           ', ',
@@ -245,8 +245,8 @@ exports.search = async (req, res) => {
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
         SUBSTRING_INDEX(
           GROUP_CONCAT(
-            DISTINCT CONCAT(d.code, ' ', c.course_number)
-            ORDER BY d.code, c.course_number
+            DISTINCT c.course_number
+            ORDER BY c.course_number
             SEPARATOR ', '
           ),
           ', ',
@@ -368,8 +368,8 @@ exports.getSessionById = async (req, res) => {
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
         SUBSTRING_INDEX(
           GROUP_CONCAT(
-            DISTINCT CONCAT(d.code, ' ', c.course_number)
-            ORDER BY d.code, c.course_number
+            DISTINCT c.course_number
+            ORDER BY c.course_number
             SEPARATOR ', '
           ),
           ', ',

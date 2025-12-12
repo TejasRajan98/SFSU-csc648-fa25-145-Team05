@@ -5,6 +5,54 @@
 const AUTH_API_URL = `${window.location.origin}/api/auth`;
 
 /**
+ * Update inbox badge with unread message count
+ */
+async function updateInboxBadge(inboxNavItem) {
+    try {
+        const response = await fetch(`${window.location.origin}/api/messages/unread-count`, {
+            credentials: 'include'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            const count = parseInt(data.unreadCount) || 0;
+
+            // Find or create badge element
+            let badge = inboxNavItem.querySelector('.inbox-badge');
+
+            if (count > 0) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'inbox-badge';
+                    badge.style.cssText = `
+                        position: absolute;
+                        top: -5px;
+                        right: -5px;
+                        background: #ef4444;
+                        color: white;
+                        font-size: 0.7rem;
+                        font-weight: bold;
+                        padding: 2px 6px;
+                        border-radius: 10px;
+                        min-width: 18px;
+                        text-align: center;
+                    `;
+                    // Make parent position relative for absolute positioning
+                    inboxNavItem.style.position = 'relative';
+                    inboxNavItem.appendChild(badge);
+                }
+                badge.textContent = count > 99 ? '99+' : count;
+                badge.style.display = 'inline-block';
+            } else if (badge) {
+                badge.style.display = 'none';
+            }
+        }
+    } catch (error) {
+        console.error('Error fetching unread count:', error);
+    }
+}
+
+/**
  * Show a toast notification message
  */
 function showAuthToast(message, type = 'info') {
@@ -176,13 +224,15 @@ function updateNavBarLoggedIn(navMenu, loginNavItem, user) {
     const dashboardPath = `${window.location.origin}/${dashboardFilename}`;
     const inboxPath = `${window.location.origin}/inbox.html`;
 
-    // Update Inbox placeholder 
+    // Update Inbox placeholder
     const inboxNavItem = document.getElementById('inbox-placeholder');
     if (inboxNavItem) {
         const inboxLink = inboxNavItem.querySelector('.nav-link');
         if (inboxLink) {
             inboxLink.href = inboxPath;
         }
+        // Fetch and display unread message count
+        updateInboxBadge(inboxNavItem);
     }
 
     // Update Profile placeholder 
@@ -302,6 +352,16 @@ if (document.readyState === 'loading') {
     updateNavBar();
 }
 
+/**
+ * Refresh the inbox badge count (can be called from other pages)
+ */
+async function refreshInboxBadge() {
+    const inboxNavItem = document.getElementById('inbox-placeholder');
+    if (inboxNavItem) {
+        await updateInboxBadge(inboxNavItem);
+    }
+}
+
 // Export functions for use in other scripts
 window.authUtils = {
     checkAuthStatus,
@@ -309,5 +369,6 @@ window.authUtils = {
     handleLogout,
     getCurrentUser,
     requireAuth,
-    requireRole
+    requireRole,
+    refreshInboxBadge
 };
