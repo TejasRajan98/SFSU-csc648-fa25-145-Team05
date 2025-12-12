@@ -163,8 +163,8 @@ exports.search = async (req, res) => {
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
         SUBSTRING_INDEX(
           GROUP_CONCAT(
-            DISTINCT CONCAT(d.code, ' ', c.course_number)
-            ORDER BY d.code, c.course_number
+            DISTINCT c.course_number
+            ORDER BY c.course_number
             SEPARATOR ', '
           ),
           ', ',
@@ -181,6 +181,7 @@ exports.search = async (req, res) => {
       LEFT JOIN departments d      ON c.department_id = d.department_id
       WHERE tp.verification_status = 'verified'
         AND sess.status IN ('scheduled', 'active')
+        AND DATE(sess.start_time) >= CURDATE()
     `;
 
     const sessionParams = [];
