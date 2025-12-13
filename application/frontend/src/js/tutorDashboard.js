@@ -283,3 +283,60 @@ function viewEnrollments(sessionId) {
 
 // Load dashboard when page loads
 document.addEventListener('DOMContentLoaded', loadTutorDashboard);
+
+
+// Manage Courses Modal Functions
+function openManageCourseModal() {
+  document.getElementById('manageCourseModal').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('manageCourseModal').style.display = 'none';
+  const form = document.getElementById('courseForm');
+  if (form) form.reset();
+}
+
+async function saveCourse() {
+  const courseName = document.getElementById('courseName').value;
+  const courseCode = document.getElementById('courseCode').value;
+  const hourlyRate = document.getElementById('hourlyRate').value;
+  const description = document.getElementById('courseDescription').value;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/tutor/courses`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        title: courseName,
+        code: courseCode,
+        hourlyRate: parseFloat(hourlyRate),
+        description: description
+      })
+    });
+
+    const result = await response.json();
+    
+    if (result.success) {
+      alert('Course added successfully!');
+      closeModal();
+      // Reload the dashboard to show the new course
+      loadTutorDashboard();
+    } else {
+      alert('Failed to add course: ' + (result.message || 'Unknown error'));
+    }
+  } catch (error) {
+    console.error('Error saving course:', error);
+    alert('Failed to save course. Please try again.');
+  }
+}
+
+// Update the editCourse function to open the modal with course data
+async function editCourse(courseId) {
+  // TODO: Fetch course details and populate form
+  console.log('Edit course:', courseId);
+  openManageCourseModal();
+  // You can add logic here to fetch and populate the form with existing course data
+}

@@ -30,9 +30,14 @@ router.get('/api/sessions/:id', searchController.getSessionById);
 // Dashboard routes
 router.get('/api/dashboard/student', dashboardController.getStudentDashboard);
 router.get('/api/dashboard/tutor', dashboardController.getTutorDashboard);
+
 // Tutor application routes
 router.post('/api/tutor/apply', tutorController.applyToBeTutor);
 router.get('/api/tutor/application-status', tutorController.getApplicationStatus);
+
+// Tutor course management routes
+router.post('/api/tutor/courses', tutorController.addTutorCourse);
+router.delete('/api/tutor/courses/:courseId', tutorController.removeTutorCourse);
 
 // Message/Request routes
 router.post('/api/session-requests', messageController.sendSessionRequest);
