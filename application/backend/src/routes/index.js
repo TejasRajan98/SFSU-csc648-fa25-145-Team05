@@ -40,9 +40,16 @@ router.post('/api/session-requests', messageController.sendSessionRequest);
 // Inbox/Message routes
 router.get('/api/messages/inbox', messageController.getInboxMessages);
 router.get('/api/messages/sent', messageController.getSentMessages);
+router.get('/api/messages/drafts', messageController.getDraftMessages);
+router.get('/api/messages/trash', messageController.getTrashMessages);
 router.post('/api/messages', messageController.sendMessage);
+router.post('/api/messages/drafts', messageController.saveDraft);
+router.put('/api/messages/drafts/:id', messageController.updateDraft);
+router.post('/api/messages/drafts/:id/send', messageController.sendDraft);
 router.patch('/api/messages/:id/read', messageController.markMessageAsRead);
+router.patch('/api/messages/:id/restore', messageController.restoreFromTrash);
 router.delete('/api/messages/:id', messageController.deleteMessage);
+router.delete('/api/messages/trash/empty', messageController.emptyTrash);
 router.get('/api/messages/unread-count', messageController.getUnreadCount);
 router.get('/api/users/search', messageController.searchUsers);
 
