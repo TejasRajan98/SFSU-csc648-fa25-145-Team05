@@ -3,6 +3,8 @@ const { pool } = require('../config/db');
 
 // GET /api/tutors/:id
 // Returns a single tutor profile in the shape expected by tutorProfile.html
+// GET /api/tutors/:id
+// Returns a single tutor profile in the shape expected by tutorProfile.html
 exports.getTutorProfile = async (req, res) => {
   try {
     const tutorId = parseInt(req.params.id, 10);

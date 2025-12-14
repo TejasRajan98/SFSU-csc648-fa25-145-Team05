@@ -4,6 +4,150 @@
 
 const API_BASE_URL = window.location.origin;
 
+// Helper function to show messages
+function showMessage(message, isError = false) {
+  const errorElement = document.getElementById('error-message');
+  const successElement = document.getElementById('success-message');
+
+  if (isError) {
+      errorElement.textContent = message;
+      errorElement.style.display = 'block';
+      successElement.style.display = 'none';
+  } else {
+      successElement.textContent = message;
+      successElement.style.display = 'block';
+      errorElement.style.display = 'none';
+  }
+
+  // Hide after 5 seconds
+  setTimeout(() => {
+      errorElement.style.display = 'none';
+      successElement.style.display = 'none';
+  }, 5000);
+}
+
+// Helper function to show confirmation dialog
+function showConfirm(message, title = 'Confirm Action') {
+  return new Promise((resolve) => {
+      const modal = document.getElementById('confirmModal');
+      const titleElement = document.getElementById('confirmTitle');
+      const messageElement = document.getElementById('confirmMessage');
+      const okButton = document.getElementById('confirmOk');
+      const cancelButton = document.getElementById('confirmCancel');
+
+      titleElement.textContent = title;
+      messageElement.textContent = message;
+      modal.style.display = 'flex';
+
+      function handleOk() {
+          modal.style.display = 'none';
+          cleanup();
+          resolve(true);
+      }
+
+      function handleCancel() {
+          modal.style.display = 'none';
+          cleanup();
+          resolve(false);
+      }
+
+      function cleanup() {
+          okButton.removeEventListener('click', handleOk);
+          cancelButton.removeEventListener('click', handleCancel);
+      }
+
+      okButton.addEventListener('click', handleOk);
+      cancelButton.addEventListener('click', handleCancel);
+  });
+}
+
+// Manage Course Modal Functions
+function openManageCourseModal() {
+  document.getElementById('manageCourseModal').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('manageCourseModal').style.display = 'none';
+  const form = document.getElementById('courseForm');
+  if (form) form.reset();
+}
+
+async function saveCourse() {
+  const courseName = document.getElementById('courseName').value;
+  const courseCode = document.getElementById('courseCode').value;
+  const instructor = document.getElementById('instructorName').value;
+  const schedule = document.getElementById('courseSchedule').value;
+  const termLabel = document.getElementById('termLabel').value;
+  const status = document.getElementById('courseStatus').value;
+
+  // Validate required fields
+  if (!courseName || !courseCode) {
+      showMessage('Please fill in course name and code', true);
+      return;
+  }
+
+  try {
+      const response = await fetch(`${API_BASE_URL}/api/students/courses`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+              'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+              title: courseName,
+              code: courseCode,
+              instructor: instructor || null,
+              schedule: schedule || null,
+              termLabel: termLabel || null,
+              status: status
+          })
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+          showMessage('Course added successfully!', false);
+          closeModal();
+          loadStudentDashboard();
+      } else {
+          showMessage('Failed to add course: ' + (result.message || 'Unknown error'), true);
+      }
+  } catch (error) {
+      console.error('Error saving course:', error);
+      showMessage('Failed to save course. Please try again.', true);
+  }
+}
+
+async function removeCourse(courseId) {
+  const confirmed = await showConfirm(
+      'Are you sure you want to remove this course? This action cannot be undone.',
+      'Remove Course'
+  );
+
+  if (!confirmed) {
+      return;
+  }
+
+  try {
+      const response = await fetch(`${API_BASE_URL}/api/students/courses/${courseId}`, {
+          method: 'DELETE',
+          credentials: 'include'
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+          showMessage('Course removed successfully!', false);
+          loadStudentDashboard();
+      } else {
+          showMessage('Failed to remove course: ' + (result.message || 'Unknown error'), true);
+      }
+  } catch (error) {
+      console.error('Error removing course:', error);
+      showMessage('Failed to remove course. Please try again.', true);
+  }
+}
+
 // Format date for display
 function formatDate(dateString) {
   if (!dateString) return 'Not set';
@@ -119,7 +263,7 @@ function populateCourses(courses) {
     coursesGrid.innerHTML = `
       <div class="empty-state">
         <h3>No Current Courses</h3>
-        <p>You are not enrolled in any courses yet.</p>
+        <p>You are not enrolled in any courses yet. Click "Add Courses" to enroll.</p>
       </div>
     `;
     return;
@@ -139,8 +283,7 @@ function populateCourses(courses) {
         ${course.termLabel ? `<div><strong>Term:</strong> ${escapeHtml(course.termLabel)}</div>` : ''}
       </div>
       <div class="course-actions">
-        <button class="btn btn-primary" onclick="viewCourse(${course.courseId})">View Course</button>
-        <button class="btn btn-secondary" onclick="findTutor(${course.courseId})">Find Tutor</button>
+        <button class="btn btn-secondary" onclick="removeCourse(${course.courseId})">Remove Course</button>
       </div>
     </div>
   `).join('');
