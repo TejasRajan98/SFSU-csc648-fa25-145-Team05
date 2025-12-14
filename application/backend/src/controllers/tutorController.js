@@ -144,22 +144,6 @@ const getApplicationStatus = async (req, res) => {
   }
 };
 
-const { pool } = require('../config/db');
-
-/**
- * Submit a tutor application
- * Creates a tutor_profiles record with verification_status = 'pending'
- */
-const applyToBeTutor = async (req, res) => {
-  // ... existing code ...
-};
-
-/**
- * Get current user's application status
- */
-const getApplicationStatus = async (req, res) => {
-  // ... existing code ...
-};
 
 /**
  * Add a course to tutor's offerings
@@ -200,6 +184,8 @@ const addTutorCourse = async (req, res) => {
 
     // Parse department code (e.g., "CSC 415" -> "CSC")
     const departmentCode = code.split(' ')[0].toUpperCase();
+    // Parse course number (e.g., "CSC 415" -> "415")
+    const courseNumber = code.split(' ')[1] || '000';
 
     // Get or create department
     let [departments] = await pool.query(
@@ -229,8 +215,8 @@ const addTutorCourse = async (req, res) => {
     if (courses.length === 0) {
       // Create new course
       const [result] = await pool.query(
-        'INSERT INTO courses (department_id, course_title, description) VALUES (?, ?, ?)',
-        [departmentId, title, description || null]
+        'INSERT INTO courses (department_id, course_number, course_title, description) VALUES (?, ?, ?, ?)',
+        [departmentId, courseNumber, title, description || null]
       );
       courseId = result.insertId;
     } else {

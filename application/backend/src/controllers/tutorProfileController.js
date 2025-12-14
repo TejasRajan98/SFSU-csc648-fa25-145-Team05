@@ -47,6 +47,33 @@ exports.getTutorProfile = async (req, res) => {
 
     const row = rows[0];
 
+    // Fetch tutor's courses
+    const [courseRows] = await pool.execute(
+      `
+      SELECT
+        c.course_id,
+        c.course_title,
+        c.course_number,
+        d.code AS department_code,
+        c.description,
+        c.credits
+      FROM tutor_courses tc
+      INNER JOIN courses c ON tc.course_id = c.course_id
+      INNER JOIN departments d ON c.department_id = d.department_id
+      WHERE tc.tutor_user_id = ?
+      ORDER BY d.code, c.course_number
+      `,
+      [tutorId]
+    );
+
+    const courses = courseRows.map(course => ({
+      course_id: course.course_id,
+      title: course.course_title,
+      code: `${course.department_code} ${course.course_number}`,
+      description: course.description,
+      credits: course.credits
+    }));
+
     const profile = {
       name: row.name,
       rating: Number(row.rating) || 0,
@@ -56,7 +83,8 @@ exports.getTutorProfile = async (req, res) => {
       profile_picture: row.profile_picture || null,
       subjects: row.subjects
         ? row.subjects.split(',').map(s => s.trim()).filter(Boolean)
-        : []
+        : [],
+      courses: courses  // Add courses to the response
     };
 
     res.json(profile);

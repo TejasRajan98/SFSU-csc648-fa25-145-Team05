@@ -36,8 +36,8 @@ router.post('/api/tutor/apply', tutorController.applyToBeTutor);
 router.get('/api/tutor/application-status', tutorController.getApplicationStatus);
 
 // Tutor course management routes
-router.post('/api/tutor/courses', tutorController.addTutorCourse);
-router.delete('/api/tutor/courses/:courseId', tutorController.removeTutorCourse);
+router.post('/api/tutors/courses', tutorController.addTutorCourse);
+router.delete('/api/tutors/courses/:courseId', tutorController.removeTutorCourse);
 
 // Message/Request routes
 router.post('/api/session-requests', messageController.sendSessionRequest);

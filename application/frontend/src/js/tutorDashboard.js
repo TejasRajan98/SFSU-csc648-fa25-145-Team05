@@ -4,6 +4,63 @@
 
 const API_BASE_URL = window.location.origin;
 
+// Helper function to show messages
+function showMessage(message, isError = false) {
+  const errorElement = document.getElementById('error-message');
+  const successElement = document.getElementById('success-message');
+
+  if (isError) {
+      errorElement.textContent = message;
+      errorElement.style.display = 'block';
+      successElement.style.display = 'none';
+  } else {
+      successElement.textContent = message;
+      successElement.style.display = 'block';
+      errorElement.style.display = 'none';
+  }
+
+  // Hide after 5 seconds
+  setTimeout(() => {
+      errorElement.style.display = 'none';
+      successElement.style.display = 'none';
+  }, 5000);
+}
+
+// Helper function to show confirmation dialog
+function showConfirm(message, title = 'Confirm Action') {
+  return new Promise((resolve) => {
+      const modal = document.getElementById('confirmModal');
+      const titleElement = document.getElementById('confirmTitle');
+      const messageElement = document.getElementById('confirmMessage');
+      const okButton = document.getElementById('confirmOk');
+      const cancelButton = document.getElementById('confirmCancel');
+
+      titleElement.textContent = title;
+      messageElement.textContent = message;
+      modal.style.display = 'flex';
+
+      function handleOk() {
+          modal.style.display = 'none';
+          cleanup();
+          resolve(true);
+      }
+
+      function handleCancel() {
+          modal.style.display = 'none';
+          cleanup();
+          resolve(false);
+      }
+
+      function cleanup() {
+          okButton.removeEventListener('click', handleOk);
+          cancelButton.removeEventListener('click', handleCancel);
+      }
+
+      okButton.addEventListener('click', handleOk);
+      cancelButton.addEventListener('click', handleCancel);
+  });
+}
+
 // Format date for display
 function formatDate(dateString) {
   if (!dateString) return 'Not set';
@@ -138,7 +195,7 @@ function populateCourses(courses, sessions) {
     coursesGrid.innerHTML = `
       <div class="empty-state">
         <h3>No Courses</h3>
-        <p>You haven't added any courses to tutor yet.</p>
+        <p>You haven't added any courses to tutor yet. Click "Manage Courses" to add one.</p>
       </div>
     `;
     return;
@@ -153,11 +210,11 @@ function populateCourses(courses, sessions) {
         </div>
       </div>
       <div class="course-meta">
-        <div><strong>Credits:</strong> ${course.credits || 'N/A'}</div>
+        ${course.credits ? `<div><strong>Credits:</strong> ${course.credits}</div>` : ''}
+        ${course.description ? `<div>${escapeHtml(course.description)}</div>` : ''}
       </div>
       <div class="course-actions">
-        <button class="btn btn-primary" onclick="viewStudents(${course.courseId})">View Students</button>
-        <button class="btn btn-secondary" onclick="editCourse(${course.courseId})">Edit Details</button>
+        <button class="btn btn-secondary" onclick="removeCourse(${course.courseId})">Remove Course</button>
       </div>
     </div>
   `).join('');
@@ -299,11 +356,15 @@ function closeModal() {
 async function saveCourse() {
   const courseName = document.getElementById('courseName').value;
   const courseCode = document.getElementById('courseCode').value;
-  const hourlyRate = document.getElementById('hourlyRate').value;
   const description = document.getElementById('courseDescription').value;
+  
+  if (!courseName || !courseCode) {
+    showMessage('Please fill in course name and code', true);
+    return;
+  }
 
   try {
-    const response = await fetch(`${API_BASE_URL}/api/tutor/courses`, {
+    const response = await fetch(`${API_BASE_URL}/api/tutors/courses`, {
       method: 'POST',
       credentials: 'include',
       headers: {
@@ -312,24 +373,52 @@ async function saveCourse() {
       body: JSON.stringify({
         title: courseName,
         code: courseCode,
-        hourlyRate: parseFloat(hourlyRate),
-        description: description
+        description: description || null
       })
     });
 
     const result = await response.json();
     
     if (result.success) {
-      alert('Course added successfully!');
+      showMessage('Course added successfully!', false);
       closeModal();
-      // Reload the dashboard to show the new course
       loadTutorDashboard();
     } else {
-      alert('Failed to add course: ' + (result.message || 'Unknown error'));
+      showMessage('Failed to add course: ' + (result.message || 'Unknown error'), true);
     }
   } catch (error) {
     console.error('Error saving course:', error);
-    alert('Failed to save course. Please try again.');
+    showMessage('Failed to save course. Please try again.', true);
+  }
+}
+
+async function removeCourse(courseId) {
+  const confirmed = await showConfirm(
+      'Are you sure you want to remove this course? This action cannot be undone.',
+      'Remove Course'
+  );
+  
+  if (!confirmed) {
+      return;
+  }
+
+  try {
+      const response = await fetch(`${API_BASE_URL}/api/tutors/courses/${courseId}`, {
+          method: 'DELETE',
+          credentials: 'include'
+      });
+
+      const result = await response.json();
+      
+      if (result.success) {
+          showMessage('Course removed successfully!', false);
+          loadTutorDashboard();
+      } else {
+          showMessage('Failed to remove course: ' + (result.message || 'Unknown error'), true);
+      }
+  } catch (error) {
+      console.error('Error removing course:', error);
+      showMessage('Failed to remove course. Please try again.', true);
   }
 }
 
