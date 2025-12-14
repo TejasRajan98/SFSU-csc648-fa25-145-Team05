@@ -4,6 +4,10 @@
 
 const API_BASE_URL = window.location.origin;
 
+// Store all courses for toggle functionality
+let allCourses = [];
+let showingAllCourses = false;
+
 // Helper function to show messages
 function showMessage(message, isError = false) {
   const errorElement = document.getElementById('error-message');
@@ -75,6 +79,7 @@ function closeModal() {
 async function saveCourse() {
   const courseName = document.getElementById('courseName').value;
   const courseCode = document.getElementById('courseCode').value;
+  const credits = document.getElementById('courseCredits').value;
   const instructor = document.getElementById('instructorName').value;
   const schedule = document.getElementById('courseSchedule').value;
   const termLabel = document.getElementById('termLabel').value;
@@ -96,6 +101,7 @@ async function saveCourse() {
           body: JSON.stringify({
               title: courseName,
               code: courseCode,
+              credits: credits ? parseInt(credits) : null,
               instructor: instructor || null,
               schedule: schedule || null,
               termLabel: termLabel || null,
@@ -190,6 +196,11 @@ async function loadStudentDashboard() {
 function populateDashboard(data) {
   const { profile, courses, stats } = data;
 
+  // Store all courses for toggle functionality
+  allCourses = courses;
+  showingAllCourses = false;
+  updateViewAllButton();
+
   // Update profile header
   const nameElement = document.querySelector('.profile-info h1');
   if (nameElement) {
@@ -251,36 +262,78 @@ function updateStat(label, value) {
   });
 }
 
+// Get status badge HTML
+function getStatusBadge(status) {
+  const statusConfig = {
+    current: { label: 'Current', class: 'status-current' },
+    planned: { label: 'Planned', class: 'status-planned' },
+    completed: { label: 'Completed', class: 'status-completed' }
+  };
+  const config = statusConfig[status] || statusConfig.current;
+  return `<span class="course-status-badge ${config.class}">${config.label}</span>`;
+}
+
+// Toggle view all courses
+function toggleViewAllCourses() {
+  showingAllCourses = !showingAllCourses;
+  updateViewAllButton();
+  populateCourses(allCourses);
+}
+
+// Update the View All button text
+function updateViewAllButton() {
+  const viewAllLink = document.querySelector('.view-all-link');
+  if (viewAllLink) {
+    viewAllLink.textContent = showingAllCourses
+      ? 'Hide Planned/Completed'
+      : 'View All Courses';
+  }
+}
+
 // Populate courses grid
 function populateCourses(courses) {
   const coursesGrid = document.querySelector('.courses-grid');
   if (!coursesGrid) return;
 
-  // Filter to current courses only
-  const currentCourses = courses.filter(c => c.status === 'current');
+  // Filter based on toggle state
+  let displayCourses;
+  if (showingAllCourses) {
+    // Sort by status: current first, then planned, then completed
+    displayCourses = [...courses].sort((a, b) => {
+      const order = { current: 1, planned: 2, completed: 3 };
+      return (order[a.status] || 4) - (order[b.status] || 4);
+    });
+  } else {
+    displayCourses = courses.filter(c => c.status === 'current');
+  }
 
-  if (currentCourses.length === 0) {
+  if (displayCourses.length === 0) {
+    const message = showingAllCourses
+      ? 'You have no courses yet. Click "Add Courses" to enroll.'
+      : 'You are not enrolled in any current courses. Click "Add Courses" to enroll.';
     coursesGrid.innerHTML = `
       <div class="empty-state">
-        <h3>No Current Courses</h3>
-        <p>You are not enrolled in any courses yet. Click "Add Courses" to enroll.</p>
+        <h3>No Courses</h3>
+        <p>${message}</p>
       </div>
     `;
     return;
   }
 
-  coursesGrid.innerHTML = currentCourses.map(course => `
+  coursesGrid.innerHTML = displayCourses.map(course => `
     <div class="course-card">
       <div class="course-header">
         <div>
           <h3>${escapeHtml(course.title)}</h3>
           <span class="course-code">${escapeHtml(course.code)}</span>
         </div>
+        ${showingAllCourses ? getStatusBadge(course.status) : ''}
       </div>
       <div class="course-meta">
         ${course.instructor ? `<div><strong>Instructor:</strong> ${escapeHtml(course.instructor)}</div>` : ''}
         ${course.schedule ? `<div><strong>Schedule:</strong> ${escapeHtml(course.schedule)}</div>` : ''}
         ${course.termLabel ? `<div><strong>Term:</strong> ${escapeHtml(course.termLabel)}</div>` : ''}
+        ${course.credits ? `<div><strong>Credits:</strong> ${course.credits}</div>` : ''}
       </div>
       <div class="course-actions">
         <button class="btn btn-secondary" onclick="removeCourse(${course.courseId})">Remove Course</button>

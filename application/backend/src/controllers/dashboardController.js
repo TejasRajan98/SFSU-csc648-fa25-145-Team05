@@ -48,6 +48,7 @@ const getStudentDashboard = async (req, res) => {
       `SELECT
         c.course_id,
         c.course_title,
+        c.course_number,
         c.credits,
         d.code AS department_code,
         sc.status,
@@ -102,8 +103,8 @@ const getStudentDashboard = async (req, res) => {
           profileFileId: student.profile_file_id
         },
         courses: courses.map(c => {
-          // Extract course number from title if present, otherwise use the department code alone
-          const courseNumber = c.course_title.match(/(\d+)/)?.[1] || '';
+          // Use course_number from database, fallback to extracting from title
+          const courseNumber = c.course_number || c.course_title.match(/(\d+)/)?.[1] || '';
           const code = courseNumber ? `${c.department_code} ${courseNumber}` : c.department_code;
 
           return {
@@ -183,6 +184,7 @@ const getTutorDashboard = async (req, res) => {
       `SELECT
         c.course_id,
         c.course_title,
+        c.course_number,
         c.credits,
         d.code AS department_code
       FROM tutor_courses tc
@@ -267,8 +269,8 @@ const getTutorDashboard = async (req, res) => {
           memberSince: tutor.created_at
         },
         courses: courses.map(c => {
-          // Extract course number from title if present, otherwise use the department code alone
-          const courseNumber = c.course_title.match(/(\d+)/)?.[1] || '';
+          // Use course_number from database, fallback to extracting from title
+          const courseNumber = c.course_number || c.course_title.match(/(\d+)/)?.[1] || '';
           const code = courseNumber ? `${c.department_code} ${courseNumber}` : c.department_code;
 
           return {
@@ -319,7 +321,7 @@ const addStudentCourse = async (req, res) => {
   }
 
   try {
-    const { title, code, instructor, schedule, termLabel, status } = req.body;
+    const { title, code, credits, instructor, schedule, termLabel, status } = req.body;
 
     // Validate required fields
     if (!title || !code) {
@@ -371,14 +373,21 @@ const addStudentCourse = async (req, res) => {
 
     let courseId;
     if (courses.length === 0) {
-      // Create new course
+      // Create new course with credits
       const [result] = await pool.query(
-        'INSERT INTO courses (department_id, course_number, course_title) VALUES (?, ?, ?)',
-        [departmentId, courseNumber, title]
+        'INSERT INTO courses (department_id, course_number, course_title, credits) VALUES (?, ?, ?, ?)',
+        [departmentId, courseNumber, title, credits || null]
       );
       courseId = result.insertId;
     } else {
       courseId = courses[0].course_id;
+      // Update credits if provided and course exists
+      if (credits) {
+        await pool.query(
+          'UPDATE courses SET credits = ? WHERE course_id = ? AND (credits IS NULL OR credits = 0)',
+          [credits, courseId]
+        );
+      }
     }
 
     // Check if student already enrolled in this course

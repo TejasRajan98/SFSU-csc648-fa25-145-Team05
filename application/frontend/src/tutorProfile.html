@@ -400,9 +400,9 @@
         <p class="bio-text" id="tutorBio"></p>
       </div>
 
-      <!-- Subjects & Courses -->
+      <!-- Courses -->
       <div class="section">
-        <h2>Subjects & Courses</h2>
+        <h2>Courses Offered</h2>
         <div class="subjects-list" id="subjectsList"></div>
       </div>
 
@@ -584,13 +584,12 @@
       document.getElementById('tutorBio').textContent = 
         profile.bio || 'This tutor has not provided a bio yet.';
 
-      // Subjects & Courses
+      // Courses
       const subjectsList = document.getElementById('subjectsList');
       let coursesHtml = '';
 
       // Display courses if available
       if (profile.courses && profile.courses.length > 0) {
-        coursesHtml += '<div style="margin-bottom: 1rem;"><strong>Courses:</strong></div>';
         coursesHtml += profile.courses.map(course => `
           <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 0.75rem;">
             <div style="font-weight: 700; color: #333; margin-bottom: 0.25rem;">${course.title}</div>
@@ -599,21 +598,8 @@
             ${course.credits ? `<div style="color: #666; font-size: 0.85rem; margin-top: 0.25rem;">Credits: ${course.credits}</div>` : ''}
           </div>
         `).join('');
-      }
-
-      // Display subjects if available
-      if (profile.subjects && profile.subjects.length > 0) {
-        coursesHtml += '<div style="margin-top: 1.5rem; margin-bottom: 0.5rem;"><strong>Subject Areas:</strong></div>';
-        coursesHtml += '<div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">';
-        coursesHtml += profile.subjects
-          .map(subject => `<span class="pill">${subject}</span>`)
-          .join('');
-        coursesHtml += '</div>';
-      }
-
-      // Show empty state if no courses or subjects
-      if ((!profile.courses || profile.courses.length === 0) && (!profile.subjects || profile.subjects.length === 0)) {
-        coursesHtml = '<p class="empty-state">No courses or subjects listed</p>';
+      } else {
+        coursesHtml = '<p class="empty-state">No courses listed</p>';
       }
 
       subjectsList.innerHTML = coursesHtml;

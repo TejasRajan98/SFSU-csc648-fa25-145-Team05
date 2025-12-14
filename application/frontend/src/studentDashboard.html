@@ -787,7 +787,7 @@
             <h2>My Courses</h2>
             <div class="section-actions">
                 <button class="add-courses-btn" onclick="openManageCourseModal()">Add Courses</button>
-                <a href="#" class="view-all-link">View All Courses</a>
+                <a href="javascript:void(0)" class="view-all-link" onclick="toggleViewAllCourses()">View All Courses</a>
             </div>
         </div>
 
@@ -895,6 +895,34 @@
             </div>
         </div>
     </main>
+
+    <style>
+        /* Course status badges */
+        .course-status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+        .status-current {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        .status-planned {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        .status-completed {
+            background-color: #f3f4f6;
+            color: #4b5563;
+        }
+        .view-all-link {
+            cursor: pointer;
+        }
+    </style>
 
     <script>
         document.querySelectorAll('.btn-primary').forEach(button => {
@@ -1017,6 +1045,10 @@
                     <div class="form-group">
                         <label for="courseCode">Course Code</label>
                         <input type="text" id="courseCode" placeholder="e.g., CSC 648" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="courseCredits">Credits</label>
+                        <input type="number" id="courseCredits" placeholder="e.g., 3" min="1" max="6">
                     </div>
                     <div class="form-group">
                         <label for="instructorName">Instructor Name (Optional)</label>
