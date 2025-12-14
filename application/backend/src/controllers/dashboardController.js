@@ -304,7 +304,168 @@ const getTutorDashboard = async (req, res) => {
   }
 };
 
+
+/**
+ * Add a course to student's enrolled courses
+ */
+const addStudentCourse = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    const { title, code, instructor, schedule, termLabel, status } = req.body;
+
+    // Validate required fields
+    if (!title || !code) {
+      return res.status(400).json({
+        success: false,
+        message: 'Course title and code are required'
+      });
+    }
+
+    // Verify user is a student
+    const [studentCheck] = await pool.query(
+      'SELECT user_id FROM users WHERE user_id = ? AND role = "Student"',
+      [userId]
+    );
+
+    if (studentCheck.length === 0) {
+      return res.status(403).json({
+        success: false,
+        message: 'User is not a student'
+      });
+    }
+
+    // Parse department code (e.g., "CSC 415" -> "CSC")
+    const departmentCode = code.split(' ')[0].toUpperCase();
+    const courseNumber = code.split(' ')[1] || '000';
+
+    // Get or create department
+    let [departments] = await pool.query(
+      'SELECT department_id FROM departments WHERE code = ?',
+      [departmentCode]
+    );
+
+    let departmentId;
+    if (departments.length === 0) {
+      const [result] = await pool.query(
+        'INSERT INTO departments (code, name) VALUES (?, ?)',
+        [departmentCode, departmentCode]
+      );
+      departmentId = result.insertId;
+    } else {
+      departmentId = departments[0].department_id;
+    }
+
+    // Check if course already exists
+    let [courses] = await pool.query(
+      'SELECT course_id FROM courses WHERE department_id = ? AND course_title = ?',
+      [departmentId, title]
+    );
+
+    let courseId;
+    if (courses.length === 0) {
+      // Create new course
+      const [result] = await pool.query(
+        'INSERT INTO courses (department_id, course_number, course_title) VALUES (?, ?, ?)',
+        [departmentId, courseNumber, title]
+      );
+      courseId = result.insertId;
+    } else {
+      courseId = courses[0].course_id;
+    }
+
+    // Check if student already enrolled in this course
+    const [existingEnrollment] = await pool.query(
+      'SELECT * FROM student_courses WHERE student_user_id = ? AND course_id = ?',
+      [userId, courseId]
+    );
+
+    if (existingEnrollment.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'You are already enrolled in this course'
+      });
+    }
+
+    // Add course to student's courses
+    await pool.query(
+      `INSERT INTO student_courses 
+       (student_user_id, course_id, status, term_label, instructor_name, schedule_text) 
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [userId, courseId, status || 'current', termLabel || null, instructor || null, schedule || null]
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: 'Course added successfully',
+      data: {
+        courseId,
+        title,
+        code
+      }
+    });
+
+  } catch (error) {
+    console.error('Error adding student course:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to add course'
+    });
+  }
+};
+
+/**
+ * Remove a course from student's enrolled courses
+ */
+const removeStudentCourse = async (req, res) => {
+  const userId = req.session?.userId;
+  const { courseId } = req.params;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    // Delete the enrollment
+    const [result] = await pool.query(
+      'DELETE FROM student_courses WHERE student_user_id = ? AND course_id = ?',
+      [userId, courseId]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found in your enrollment'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Course removed successfully'
+    });
+
+  } catch (error) {
+    console.error('Error removing student course:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to remove course'
+    });
+  }
+};
+
 module.exports = {
   getStudentDashboard,
-  getTutorDashboard
+  getTutorDashboard,
+  addStudentCourse,
+  removeStudentCourse
 };
