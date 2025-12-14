@@ -205,10 +205,10 @@ const addTutorCourse = async (req, res) => {
       departmentId = departments[0].department_id;
     }
 
-    // Check if course already exists
+    // Check if course already exists (by department_id AND course_number - this is the unique constraint)
     let [courses] = await pool.query(
-      'SELECT course_id FROM courses WHERE department_id = ? AND course_title = ?',
-      [departmentId, title]
+      'SELECT course_id FROM courses WHERE department_id = ? AND course_number = ?',
+      [departmentId, courseNumber]
     );
 
     let courseId;
