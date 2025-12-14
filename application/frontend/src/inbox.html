@@ -696,6 +696,7 @@
       <div class="modal-footer">
         <button class="btn-secondary" onclick="closeCompose()">Cancel</button>
         <button class="btn-secondary" onclick="saveAsDraft()">Save Draft</button>
+        <button class="btn-secondary" id="deleteDraftBtn" onclick="deleteDraft()" style="display:none; background-color: #ef4444; color: white;">Delete Draft</button>
         <button class="btn-primary" onclick="sendMessage()">Send</button>
       </div>
     </div>
@@ -748,6 +749,20 @@
     let selectedMessage = null;
     let isLoading = false;
     let editingDraftId = null; // Track if we're editing a draft
+    let isOperationInProgress = false; // Track if an operation is in progress
+
+    // Helper to set button loading state
+    function setButtonLoading(buttonId, isLoading, originalText = null) {
+      const btn = document.getElementById(buttonId);
+      if (!btn) return;
+      btn.disabled = isLoading;
+      if (isLoading) {
+        btn.dataset.originalText = btn.textContent;
+        btn.textContent = 'Please wait...';
+      } else if (btn.dataset.originalText) {
+        btn.textContent = originalText || btn.dataset.originalText;
+      }
+    }
 
     // Extract preview from message body
     function extractPreview(body) {
@@ -1014,6 +1029,7 @@
         document.getElementById('to').dataset.userId = message.toId || '';
         document.getElementById('subject').value = message.subject || '';
         document.getElementById('body').value = message.body || '';
+        document.getElementById('deleteDraftBtn').style.display = 'inline-block';
         document.getElementById('composeModal').classList.add('active');
         return;
       }
@@ -1082,6 +1098,7 @@
       document.getElementById('composeModal').classList.remove('active');
       document.getElementById('composeForm').reset();
       document.getElementById('to').dataset.userId = '';
+      document.getElementById('deleteDraftBtn').style.display = 'none';
       editingDraftId = null;
     }
 
@@ -1103,7 +1120,10 @@
     }
 
     async function restoreMessage() {
-      if (!selectedMessage || currentFolder !== 'trash') return;
+      if (!selectedMessage || currentFolder !== 'trash' || isOperationInProgress) return;
+
+      isOperationInProgress = true;
+      setButtonLoading('restoreBtn', true);
 
       try {
         const response = await fetch(`/api/messages/${selectedMessage.id}/restore`, {
@@ -1114,20 +1134,24 @@
 
         if (data.success) {
           showToast(data.message || 'Message restored', 'success');
+          closeDetail();
 
-          // Remove from trash array
-          const index = trashMessages.findIndex(m => m.id === selectedMessage.id);
-          if (index > -1) trashMessages.splice(index, 1);
+          // Refresh trash and destination folder from server
+          await fetchTrashMessages();
 
-          // Refresh the destination folder
-          if (selectedMessage.wasFromMe) {
+          // Refresh the destination folder based on where it was restored
+          if (data.message && data.message.includes('drafts')) {
+            await fetchDraftMessages();
+          } else if (selectedMessage.wasFromMe) {
             await fetchSentMessages();
           } else {
             await fetchInboxMessages();
             updateUnreadCount();
+            if (window.authUtils && window.authUtils.refreshInboxBadge) {
+              window.authUtils.refreshInboxBadge();
+            }
           }
 
-          closeDetail();
           renderMessageList();
         } else {
           showToast(data.message || 'Failed to restore message', 'error');
@@ -1135,11 +1159,14 @@
       } catch (error) {
         console.error('Error restoring message:', error);
         showToast('Failed to restore message', 'error');
+      } finally {
+        isOperationInProgress = false;
+        setButtonLoading('restoreBtn', false, '♻️ Restore');
       }
     }
 
     async function deleteMessage() {
-      if (!selectedMessage) return;
+      if (!selectedMessage || isOperationInProgress) return;
 
       const isTrash = currentFolder === 'trash';
       const confirmMsg = isTrash
@@ -1148,6 +1175,10 @@
       const confirmText = isTrash ? 'Delete Forever' : 'Move to Trash';
 
       showConfirm(confirmMsg, async function() {
+        isOperationInProgress = true;
+        setButtonLoading('deleteBtn', true);
+        setButtonLoading('confirmYes', true);
+
         try {
           const response = await fetch(`/api/messages/${selectedMessage.id}`, {
             method: 'DELETE',
@@ -1157,42 +1188,56 @@
 
           if (data.success) {
             showToast(data.message || 'Message deleted', 'success');
-
-            // Remove from current folder's array
-            const messages = getCurrentMessages();
-            const index = messages.findIndex(m => m.id === selectedMessage.id);
-            if (index > -1) messages.splice(index, 1);
-
-            // If moved to trash (not permanent delete), refresh trash
-            if (!isTrash) {
-              await fetchTrashMessages();
-            }
-
             closeDetail();
-            renderMessageList();
 
+            // Refresh current folder and trash from server to ensure consistency
             if (currentFolder === 'inbox') {
+              await fetchInboxMessages();
               updateUnreadCount();
               if (window.authUtils && window.authUtils.refreshInboxBadge) {
                 window.authUtils.refreshInboxBadge();
               }
+            } else if (currentFolder === 'sent') {
+              await fetchSentMessages();
+            } else if (currentFolder === 'trash') {
+              await fetchTrashMessages();
             }
+
+            // If moved to trash (not permanent delete), also refresh trash
+            if (!isTrash) {
+              await fetchTrashMessages();
+            }
+
+            renderMessageList();
           } else {
             showToast(data.message || 'Failed to delete message', 'error');
           }
         } catch (error) {
           console.error('Error deleting message:', error);
           showToast('Failed to delete message', 'error');
+        } finally {
+          isOperationInProgress = false;
+          setButtonLoading('deleteBtn', false, isTrash ? '🗑️ Delete Forever' : '🗑️ Delete');
+          setButtonLoading('confirmYes', false, confirmText);
         }
       }, confirmText);
     }
 
     async function saveAsDraft() {
+      if (isOperationInProgress) return;
+
       const toInput = document.getElementById('to');
       const toValue = toInput.value.trim();
       const toUserId = toInput.dataset.userId;
       const subject = document.getElementById('subject').value.trim();
       const body = document.getElementById('body').value.trim();
+
+      isOperationInProgress = true;
+      const saveDraftBtn = document.querySelector('.modal-footer .btn-secondary:nth-child(2)');
+      if (saveDraftBtn) {
+        saveDraftBtn.disabled = true;
+        saveDraftBtn.textContent = 'Saving...';
+      }
 
       try {
         let response;
@@ -1230,19 +1275,62 @@
           showToast('Draft saved', 'success');
           closeCompose();
           await fetchDraftMessages();
-          if (currentFolder === 'drafts') {
-            renderMessageList();
-          }
+          // Always render the list to reflect changes
+          renderMessageList();
         } else {
           showToast(data.message || 'Failed to save draft', 'error');
         }
       } catch (error) {
         console.error('Error saving draft:', error);
         showToast('Failed to save draft', 'error');
+      } finally {
+        isOperationInProgress = false;
+        if (saveDraftBtn) {
+          saveDraftBtn.disabled = false;
+          saveDraftBtn.textContent = 'Save Draft';
+        }
       }
     }
 
+    async function deleteDraft() {
+      if (!editingDraftId || isOperationInProgress) return;
+
+      const draftIdToDelete = editingDraftId; // Save before closeCompose resets it
+
+      showConfirm('Permanently delete this draft?', async function() {
+        isOperationInProgress = true;
+        setButtonLoading('deleteDraftBtn', true);
+
+        try {
+          const response = await fetch(`/api/messages/drafts/${draftIdToDelete}`, {
+            method: 'DELETE',
+            credentials: 'include'
+          });
+          const data = await response.json();
+
+          if (data.success) {
+            showToast('Draft deleted', 'success');
+            closeCompose();
+
+            // Refresh drafts from server to ensure consistency
+            await fetchDraftMessages();
+            renderMessageList();
+          } else {
+            showToast(data.message || 'Failed to delete draft', 'error');
+          }
+        } catch (error) {
+          console.error('Error deleting draft:', error);
+          showToast('Failed to delete draft', 'error');
+        } finally {
+          isOperationInProgress = false;
+          setButtonLoading('deleteDraftBtn', false, 'Delete Draft');
+        }
+      }, 'Delete');
+    }
+
     async function sendMessage() {
+      if (isOperationInProgress) return;
+
       const toInput = document.getElementById('to');
       const toValue = toInput.value.trim();
       const toUserId = toInput.dataset.userId;
@@ -1262,6 +1350,13 @@
       if (!body) {
         showToast('Please enter a message', 'error');
         return;
+      }
+
+      isOperationInProgress = true;
+      const sendBtn = document.querySelector('.modal-footer .btn-primary');
+      if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Sending...';
       }
 
       try {
@@ -1305,23 +1400,29 @@
 
         if (data.success) {
           showToast(`Message sent to ${data.recipient}!`, 'success');
+          const wasDraft = editingDraftId !== null;
           closeCompose();
 
-          // Refresh messages
+          // Refresh sent messages and drafts if applicable
           await fetchSentMessages();
-          if (editingDraftId) {
+          if (wasDraft) {
             await fetchDraftMessages();
           }
 
-          if (currentFolder === 'sent' || currentFolder === 'drafts') {
-            renderMessageList();
-          }
+          // Always render the list to reflect changes
+          renderMessageList();
         } else {
           showToast(data.message || 'Failed to send message', 'error');
         }
       } catch (error) {
         console.error('Error sending message:', error);
         showToast('Failed to send message', 'error');
+      } finally {
+        isOperationInProgress = false;
+        if (sendBtn) {
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Send';
+        }
       }
     }
 

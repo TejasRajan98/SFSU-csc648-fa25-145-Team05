@@ -46,10 +46,11 @@ router.post('/api/messages', messageController.sendMessage);
 router.post('/api/messages/drafts', messageController.saveDraft);
 router.put('/api/messages/drafts/:id', messageController.updateDraft);
 router.post('/api/messages/drafts/:id/send', messageController.sendDraft);
+router.delete('/api/messages/drafts/:id', messageController.deleteDraft);
 router.patch('/api/messages/:id/read', messageController.markMessageAsRead);
 router.patch('/api/messages/:id/restore', messageController.restoreFromTrash);
-router.delete('/api/messages/:id', messageController.deleteMessage);
 router.delete('/api/messages/trash/empty', messageController.emptyTrash);
+router.delete('/api/messages/:id', messageController.deleteMessage);
 router.get('/api/messages/unread-count', messageController.getUnreadCount);
 router.get('/api/users/search', messageController.searchUsers);
 

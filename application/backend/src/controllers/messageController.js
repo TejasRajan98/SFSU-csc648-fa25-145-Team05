@@ -409,11 +409,11 @@ const sendMessage = async (req, res) => {
   try {
     let targetUserId = receiverId;
 
-    // If email provided instead of ID, look up the user
+    // If email provided instead of ID, look up the user (case-insensitive)
     if (!targetUserId && receiverEmail) {
       const [users] = await pool.query(
-        'SELECT user_id FROM users WHERE email = ?',
-        [receiverEmail.trim().toLowerCase()]
+        'SELECT user_id FROM users WHERE LOWER(email) = LOWER(?)',
+        [receiverEmail.trim()]
       );
 
       if (users.length === 0) {
@@ -503,11 +503,11 @@ const saveDraft = async (req, res) => {
   try {
     let targetUserId = null;
 
-    // If email provided, try to look up the user (optional for drafts)
+    // If email provided, try to look up the user (optional for drafts, case-insensitive)
     if (receiverEmail && receiverEmail.trim()) {
       const [users] = await pool.query(
-        'SELECT user_id FROM users WHERE email = ?',
-        [receiverEmail.trim().toLowerCase()]
+        'SELECT user_id FROM users WHERE LOWER(email) = LOWER(?)',
+        [receiverEmail.trim()]
       );
       if (users.length > 0) {
         targetUserId = users[0].user_id;
@@ -583,11 +583,11 @@ const updateDraft = async (req, res) => {
 
     let targetUserId = null;
 
-    // If email provided, try to look up the user
+    // If email provided, try to look up the user (case-insensitive)
     if (receiverEmail && receiverEmail.trim()) {
       const [users] = await pool.query(
-        'SELECT user_id FROM users WHERE email = ?',
-        [receiverEmail.trim().toLowerCase()]
+        'SELECT user_id FROM users WHERE LOWER(email) = LOWER(?)',
+        [receiverEmail.trim()]
       );
       if (users.length > 0) {
         targetUserId = users[0].user_id;
@@ -596,16 +596,16 @@ const updateDraft = async (req, res) => {
       targetUserId = receiverId;
     }
 
-    // Update the message
+    // Update the message (also update time_sent to track last modification)
     if (targetUserId) {
       await pool.query(
-        `UPDATE messages SET receiver_id = ?, subject = ?, message_content = ?
+        `UPDATE messages SET receiver_id = ?, subject = ?, message_content = ?, time_sent = CURRENT_TIMESTAMP
          WHERE message_id = ?`,
         [targetUserId, subject || '', message || '', messageId]
       );
     } else {
       await pool.query(
-        `UPDATE messages SET subject = ?, message_content = ?
+        `UPDATE messages SET subject = ?, message_content = ?, time_sent = CURRENT_TIMESTAMP
          WHERE message_id = ?`,
         [subject || '', message || '', messageId]
       );
@@ -948,9 +948,26 @@ const restoreFromTrash = async (req, res) => {
       });
     }
 
-    // Determine original folder based on sender/receiver
     const msg = userMessages[0];
-    const originalFolder = msg.sender_id === userId ? 'sent' : 'inbox';
+
+    // Check if this was a draft by seeing if any other user has this message
+    // Drafts only have one user_messages entry (the sender/owner)
+    const [otherEntries] = await pool.query(
+      `SELECT COUNT(*) as count FROM user_messages WHERE message_id = ? AND user_id != ?`,
+      [messageId, userId]
+    );
+
+    let originalFolder;
+    if (otherEntries[0].count === 0 && msg.sender_id === userId) {
+      // No other user has this message and current user is sender = it was a draft
+      originalFolder = 'drafts';
+    } else if (msg.sender_id === userId) {
+      // Current user sent it and receiver has it = restore to sent
+      originalFolder = 'sent';
+    } else {
+      // Current user received it = restore to inbox
+      originalFolder = 'inbox';
+    }
 
     // Restore to original folder
     await pool.query(
@@ -967,6 +984,69 @@ const restoreFromTrash = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Failed to restore message'
+    });
+  }
+};
+
+/**
+ * Permanently delete a draft
+ */
+const deleteDraft = async (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'You must be logged in'
+    });
+  }
+
+  const userId = req.session.userId;
+  const messageId = req.params.id;
+
+  try {
+    // Verify the user owns this draft
+    const [drafts] = await pool.query(
+      `SELECT um.message_id FROM user_messages um
+       WHERE um.user_id = ? AND um.message_id = ? AND um.folder = 'drafts'`,
+      [userId, messageId]
+    );
+
+    if (drafts.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Draft not found'
+      });
+    }
+
+    // Permanently delete from user_messages (draft only exists for this user)
+    await pool.query(
+      `DELETE FROM user_messages WHERE user_id = ? AND message_id = ?`,
+      [userId, messageId]
+    );
+
+    // Also delete the message itself since drafts aren't shared
+    // Check if any other user_messages entries exist for this message
+    const [otherEntries] = await pool.query(
+      `SELECT COUNT(*) as count FROM user_messages WHERE message_id = ?`,
+      [messageId]
+    );
+
+    if (otherEntries[0].count === 0) {
+      // No other references, safe to delete the message
+      await pool.query(
+        `DELETE FROM messages WHERE message_id = ?`,
+        [messageId]
+      );
+    }
+
+    return res.json({
+      success: true,
+      message: 'Draft permanently deleted'
+    });
+  } catch (error) {
+    console.error('Error deleting draft:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete draft'
     });
   }
 };
@@ -1013,6 +1093,7 @@ module.exports = {
   saveDraft,
   updateDraft,
   sendDraft,
+  deleteDraft,
   markMessageAsRead,
   getUnreadCount,
   searchUsers,
