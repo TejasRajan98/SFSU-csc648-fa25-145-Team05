@@ -100,6 +100,9 @@ async function loadTutorDashboard() {
     const result = await response.json();
     if (result.success && result.data) {
       populateDashboard(result.data);
+      // Hide loading, show content
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('dashboardContent').style.display = 'block';
     }
   } catch (error) {
     console.error('Error loading dashboard:', error);
@@ -310,15 +313,11 @@ function escapeHtml(text) {
 
 // Show error message
 function showError(message) {
-  const coursesGrid = document.querySelector('.courses-grid');
-  if (coursesGrid) {
-    coursesGrid.innerHTML = `
-      <div class="empty-state">
-        <h3>Error</h3>
-        <p>${escapeHtml(message)}</p>
-      </div>
-    `;
-  }
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('dashboardContent').style.display = 'none';
+  const errorState = document.getElementById('errorState');
+  errorState.style.display = 'block';
+  errorState.querySelector('p').textContent = message;
 }
 
 // Placeholder functions for button actions
