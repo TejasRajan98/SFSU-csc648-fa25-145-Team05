@@ -15,6 +15,31 @@ const register = async (req, res) => {
     });
   }
 
+  // Validate SFSU email domain
+  const validEmailPattern = /^[A-Za-z0-9._%+-]+@(sfsu\.edu|mail\.sfsu\.edu)$/;
+  if (!validEmailPattern.test(email)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Email must be a valid SFSU email address (@sfsu.edu or @mail.sfsu.edu)'
+    });
+  }
+
+  // Validate name lengths (prevent buffer overflow)
+  if (firstName.length > 100 || lastName.length > 100) {
+    return res.status(400).json({
+      success: false,
+      message: 'First name and last name must be 100 characters or less'
+    });
+  }
+
+  // Validate password length
+  if (password.length < 6 || password.length > 255) {
+    return res.status(400).json({
+      success: false,
+      message: 'Password must be between 6 and 255 characters'
+    });
+  }
+
   // All users register as students
   const role = 'Student';
 
@@ -44,8 +69,37 @@ const register = async (req, res) => {
 
     const userId = result.insertId;
 
-    // Create student profile with optional fields
+    // Validate and sanitize student profile fields
     const profile = studentProfile || {};
+    
+    // Validate bio length
+    if (profile.bio && profile.bio.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Bio must be 1000 characters or less'
+      });
+    }
+
+    // Validate major length
+    if (profile.major && profile.major.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Major must be 100 characters or less'
+      });
+    }
+
+    // Validate GPA range
+    if (profile.gpa !== null && profile.gpa !== undefined) {
+      const gpaValue = parseFloat(profile.gpa);
+      if (isNaN(gpaValue) || gpaValue < 0 || gpaValue > 4) {
+        return res.status(400).json({
+          success: false,
+          message: 'GPA must be between 0.00 and 4.00'
+        });
+      }
+    }
+
+    // Create student profile with optional fields
     await pool.query(
       `INSERT INTO student_profiles
        (user_id, major, academic_level, gpa, expected_graduation_date, bio)
@@ -92,6 +146,14 @@ const login = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: 'Email and password are required'
+    });
+  }
+
+  // Validate email format (basic check)
+  if (email.length > 255 || password.length > 255) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid email or password'
     });
   }
 
