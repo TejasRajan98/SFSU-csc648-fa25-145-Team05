@@ -204,12 +204,12 @@
     <div class="search-container">
       <h2>Find A Tutor</h2>
       <div class="search-row">
-        <input id="searchInput" class="search-input" placeholder="Search for tutors, subjects, or topics..."/>
+        <input id="searchInput" class="search-input" placeholder="Search for tutors, sessions, departments, or courses..."/>
         <button id="searchBtn" class="search-button">Search</button>
       </div>
       <div class="filters">
-        <select class="search-select" id="subjectFilter">
-          <option value="">All subjects</option>
+        <select class="search-select" id="departmentFilter">
+          <option value="">All departments</option>
         </select>
       </div>
     </div>
@@ -251,7 +251,7 @@
 
   const $input = document.getElementById('searchInput');
   const $button = document.getElementById('searchBtn');
-  const $subjectFilter = document.getElementById('subjectFilter');
+  const $departmentFilter = document.getElementById('departmentFilter');
 
   async function fetchWithFallback(pathAndQuery) {
     let lastErr;
@@ -269,27 +269,27 @@
     throw lastErr || new Error('All hosts failed');
   }
 
-  async function loadSubjects() {
+  async function loadDepartments() {
     try {
-      const subjects = await fetchWithFallback('/api/subjects');
-      subjects.forEach(subject => {
+      const departments = await fetchWithFallback('/api/departments');
+      departments.forEach(dept => {
         const option = document.createElement('option');
-        option.value = subject.name;
-        option.textContent = subject.name;
-        $subjectFilter.appendChild(option);
+        option.value = dept.department_code;
+        option.textContent = `${dept.department_code} - ${dept.department_name}`;
+        $departmentFilter.appendChild(option);
       });
     } catch (error) {
-      console.error('Failed to load subjects:', error);
+      console.error('Failed to load departments:', error);
     }
   }
 
   function goToSearchPage() {
     const query = ($input?.value || '').trim();
-    const subject = ($subjectFilter?.value || '').trim();
+    const department = ($departmentFilter?.value || '').trim();
 
     const params = new URLSearchParams();
     if (query) params.set('q', query);
-    if (subject) params.set('subject', subject);
+    if (department) params.set('department', department);
 
     window.location.href = 'search.html' + (params.toString() ? '?' + params.toString() : '');
   }
@@ -306,8 +306,8 @@
     }
   });
 
-  // Load subjects on page load
-  loadSubjects();
+  // Load departments on page load
+  loadDepartments();
 </script>
 
 <!-- Auth utility for managing login state and nav bar -->

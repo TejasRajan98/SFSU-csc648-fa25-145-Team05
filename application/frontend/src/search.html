@@ -277,9 +277,14 @@
       transform: translateY(-2px);
       box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     }
-    .card h3 { 
-        color: #333; 
-        margin-bottom: .25rem; 
+    .card h3 {
+        color: #333;
+        margin-bottom: .25rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .meta { 
         color: #666; 
@@ -356,7 +361,7 @@
 
     <form id="refineForm" class="search-bar" action="search.html" method="GET">
       <div class="search-row">
-        <input class="search-input" type="text" name="q" placeholder="Search tutors, subjects, or topics…" />
+        <input class="search-input" type="text" name="q" placeholder="Search tutors, sessions, departments, or courses…" />
         <button class="search-button" type="submit">Search</button>
       </div>
     </form>
@@ -366,9 +371,9 @@
       <aside class="filters-sidebar">
         <h3>Filters</h3>
         <div class="filter-group">
-          <label for="subjectFilter">Subject</label>
-          <select class="search-select" name="subject" id="subjectFilter" form="refineForm">
-            <option value="">All subjects</option>
+          <label for="departmentFilter">Department</label>
+          <select class="search-select" name="department" id="departmentFilter" form="refineForm">
+            <option value="">All departments</option>
           </select>
         </div>
         <div class="filter-group">
@@ -417,7 +422,7 @@
       const u = new URLSearchParams(window.location.search);
       return {
         q: (u.get("q") || "").trim(),
-        subject: (u.get("subject") || "").trim(),
+        department: (u.get("department") || "").trim(),
         minRating: parseFloat(u.get("minRating")) || null,
         startDate: u.get("startDate") || "",
         endDate: u.get("endDate") || "",
@@ -427,7 +432,7 @@
     function applyParamsToForm(params) {
       const form = document.getElementById("refineForm");
       form.q.value = params.q;
-      form.subject.value = params.subject;
+      form.department.value = params.department;
       form.minRating.value = params.minRating ?? "";
       form.startDate.value = params.startDate;
       form.endDate.value = params.endDate;
@@ -446,26 +451,26 @@
       });
     }
 
-    async function loadSubjects() {
+    async function loadDepartments() {
       try {
-        const subjects = await fetchWithFallback('/api/subjects');
-        const subjectFilter = document.getElementById('subjectFilter');
+        const departments = await fetchWithFallback('/api/departments');
+        const departmentFilter = document.getElementById('departmentFilter');
 
-        // Keep "All subjects" option and add fetched subjects
-        subjects.forEach(subject => {
+        // Keep "All departments" option and add fetched departments
+        departments.forEach(dept => {
           const option = document.createElement('option');
-          option.value = subject.name;
-          option.textContent = subject.name;
-          subjectFilter.appendChild(option);
+          option.value = dept.department_code;
+          option.textContent = `${dept.department_code} - ${dept.department_name}`;
+          departmentFilter.appendChild(option);
         });
 
-        // Apply current filter value after loading subjects
+        // Apply current filter value after loading departments
         const params = getParams();
-        if (params.subject) {
-          subjectFilter.value = params.subject;
+        if (params.department) {
+          departmentFilter.value = params.department;
         }
       } catch (error) {
-        console.error('Failed to load subjects:', error);
+        console.error('Failed to load departments:', error);
       }
     }
 
@@ -531,7 +536,7 @@
         // Build API query
         const apiParams = new URLSearchParams();
         if (params.q) apiParams.set('q', params.q);
-        if (params.subject) apiParams.set('subject', params.subject);
+        if (params.department) apiParams.set('department', params.department);
         if (params.minRating) apiParams.set('minRating', params.minRating);
         if (params.startDate) apiParams.set('startDate', params.startDate);
         if (params.endDate) apiParams.set('endDate', params.endDate);
@@ -562,7 +567,8 @@
             const card = document.createElement("div");
             card.className = "card clickable";
             card.innerHTML = `
-              <h3>${session.tutor_name}</h3>
+              <h3 title="${session.title}">${session.title}</h3>
+              <p class="meta"><strong>Tutor:</strong> ${session.tutor_name}</p>
               <div class="pills-container">
                 ${session.courses.map(c => `<span class="pill">${c}</span>`).join('')}
               </div>
@@ -615,12 +621,12 @@
 
     // Auto-submit form when filters change
     function setupFilterListeners() {
-      const subjectFilter = document.getElementById('subjectFilter');
+      const departmentFilter = document.getElementById('departmentFilter');
       const minRatingFilter = document.getElementById('minRatingFilter');
       const startDateFilter = document.getElementById('startDateFilter');
       const endDateFilter = document.getElementById('endDateFilter');
 
-      [subjectFilter, minRatingFilter, startDateFilter, endDateFilter].forEach(filter => {
+      [departmentFilter, minRatingFilter, startDateFilter, endDateFilter].forEach(filter => {
         if (filter) {
           filter.addEventListener('change', () => {
             document.getElementById('refineForm').submit();
@@ -629,8 +635,8 @@
       });
     }
 
-    // Initialize page: load subjects and run search
-    loadSubjects();
+    // Initialize page: load departments and run search
+    loadDepartments();
     render();
     setupFilterListeners();
   </script>

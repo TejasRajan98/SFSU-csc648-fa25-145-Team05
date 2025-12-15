@@ -7,6 +7,7 @@ const dashboardController = require('../controllers/dashboardController');
 const tutorController = require('../controllers/tutorController');
 const messageController = require('../controllers/messageController');
 const tutorProfileController = require('../controllers/tutorProfileController');
+const sessionController = require('../controllers/sessionController');
 
 router.get('/health', (req, res) => {
   res.json({ ok: true, message: 'server is running' });
@@ -25,17 +26,37 @@ router.get('/api/courses', searchController.getCourses);
 router.get('/api/search', searchController.search);
 
 // Session routes
+router.post('/api/sessions', sessionController.createSession);
 router.get('/api/sessions/:id', searchController.getSessionById);
+router.delete('/api/sessions/:id', sessionController.deleteSession);
+router.get('/api/sessions/:id/enrollments', sessionController.getSessionEnrollments);
+router.delete('/api/sessions/:id/students/:studentId', sessionController.removeStudentFromSession);
+
+// Student enrolled sessions routes
+router.get('/api/students/enrolled-sessions', sessionController.getStudentEnrolledSessions);
+router.delete('/api/sessions/:id/unenroll', sessionController.unenrollFromSession);
 
 // Dashboard routes
 router.get('/api/dashboard/student', dashboardController.getStudentDashboard);
 router.get('/api/dashboard/tutor', dashboardController.getTutorDashboard);
+
+// Student course management routes
+router.post('/api/students/courses', dashboardController.addStudentCourse);
+router.delete('/api/students/courses/:courseId', dashboardController.removeStudentCourse);
+
 // Tutor application routes
 router.post('/api/tutor/apply', tutorController.applyToBeTutor);
 router.get('/api/tutor/application-status', tutorController.getApplicationStatus);
 
-// Message/Request routes
+// Tutor course management routes
+router.post('/api/tutors/courses', tutorController.addTutorCourse);
+router.delete('/api/tutors/courses/:courseId', tutorController.removeTutorCourse);
+
+// Session join request routes
 router.post('/api/session-requests', messageController.sendSessionRequest);
+router.post('/api/session-requests/:id/accept', messageController.acceptSessionRequest);
+router.post('/api/session-requests/:id/deny', messageController.denySessionRequest);
+router.get('/api/sessions/:sessionId/request-status', messageController.getSessionRequestStatus);
 
 // Inbox/Message routes
 router.get('/api/messages/inbox', messageController.getInboxMessages);
