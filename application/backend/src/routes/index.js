@@ -43,6 +43,9 @@ router.delete('/api/students/courses/:courseId', dashboardController.removeStude
 // Student calendar route
 router.get('/api/students/calendar', dashboardController.getStudentCalendar);
 
+// Tutor calendar route
+router.get('/api/tutors/calendar', dashboardController.getTutorCalendar);
+
 // Tutor application routes
 router.post('/api/tutor/apply', tutorController.applyToBeTutor);
 router.get('/api/tutor/application-status', tutorController.getApplicationStatus);

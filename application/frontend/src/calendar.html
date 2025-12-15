@@ -486,19 +486,41 @@
     let coursesData = [];
     let sessionsData = [];
 
-    // Fetch student calendar data
+    // Fetch calendar data based on user role
     async function fetchCalendarData() {
       try {
-        const response = await fetch('/api/students/calendar', {
+        // First, get the current user to determine their role
+        const userResponse = await fetch('/api/auth/me', {
+          credentials: 'include'
+        });
+
+        if (!userResponse.ok) {
+          // User not logged in - show empty calendar with demo data
+          console.log('User not authenticated, showing demo calendar');
+          renderCalendar();
+          return;
+        }
+
+        const userData = await userResponse.json();
+        const userRole = userData.user?.role;
+
+        // Determine which calendar endpoint to use based on role
+        let calendarEndpoint;
+        if (userRole === 'Tutor') {
+          calendarEndpoint = '/api/tutors/calendar';
+        } else if (userRole === 'Student') {
+          calendarEndpoint = '/api/students/calendar';
+        } else {
+          // Unknown role, show demo calendar
+          renderCalendar();
+          return;
+        }
+
+        const response = await fetch(calendarEndpoint, {
           credentials: 'include'
         });
 
         if (!response.ok) {
-          if (response.status === 401) {
-            // User not logged in - show empty calendar
-            console.log('User not authenticated, showing empty calendar');
-            return;
-          }
           throw new Error('Failed to fetch calendar data');
         }
 
@@ -518,6 +540,7 @@
       } catch (error) {
         console.error('Error fetching calendar data:', error);
         showToast('Failed to load calendar data', 'error');
+        renderCalendar(); // Show demo calendar on error
       }
     }
 
@@ -576,7 +599,10 @@
           location: session.location,
           tutorName: session.tutorName,
           courseNames: session.courseNames,
-          status: session.status
+          status: session.status,
+          // Tutor-specific fields
+          capacity: session.capacity,
+          enrolledCount: session.enrolledCount
         };
       });
     }
@@ -848,17 +874,21 @@
               </div>
             `;
           } else if (event.type === 'session') {
+            // Check if this is a tutor's session (has capacity info) or student's session (has tutorName)
+            const isTutorSession = event.capacity !== undefined;
+
             return `
               <div class="session-card">
                 <div class="session-header">
                   <span class="session-type">${event.sessionType?.replace('_', ' ') || 'Session'}</span>
                   <span class="session-status">${event.status}</span>
                 </div>
-                <p class="session-meta"><span class="session-tutor">${event.tutorName}</span></p>
+                ${event.tutorName ? `<p class="session-meta"><span class="session-tutor">${event.tutorName}</span></p>` : ''}
                 <p class="session-meta"><strong>Title:</strong> ${event.title}</p>
                 <p class="session-meta"><strong>Courses:</strong> ${event.courseNames}</p>
                 <p class="session-meta"><strong>Time:</strong> ${formatTime(event.startTime)} - ${formatTime(event.endTime)}</p>
                 <p class="session-meta"><strong>Location:</strong> ${event.location || 'TBD'}</p>
+                ${isTutorSession ? `<p class="session-meta"><strong>Enrolled:</strong> ${event.enrolledCount || 0}${event.capacity ? '/' + event.capacity : ''}</p>` : ''}
                 <button class="book-button" onclick="window.location.href='session.html?id=${event.sessionId}&source=calendar'">View Session Details</button>
               </div>
             `;

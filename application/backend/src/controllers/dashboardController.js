@@ -597,10 +597,80 @@ const getStudentCalendar = async (req, res) => {
   }
 };
 
+/**
+ * Get tutor calendar data (created sessions)
+ */
+const getTutorCalendar = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    // Get tutor's created sessions with details
+    const [sessions] = await pool.query(
+      `SELECT
+        s.session_id,
+        s.title,
+        s.start_time,
+        s.end_time,
+        s.session_type,
+        s.capacity,
+        s.location_details,
+        s.status,
+        COUNT(DISTINCT sa.user_id) AS enrolled_count,
+        GROUP_CONCAT(
+          DISTINCT CONCAT(d.code, ' ', c.course_number)
+          ORDER BY d.code, c.course_number
+          SEPARATOR ', '
+        ) AS course_names
+      FROM sessions s
+      LEFT JOIN session_attendees sa ON s.session_id = sa.session_id
+      LEFT JOIN session_courses sc ON s.session_id = sc.session_id
+      LEFT JOIN courses c ON sc.course_id = c.course_id
+      LEFT JOIN departments d ON c.department_id = d.department_id
+      WHERE s.tutor_id = ? AND s.status IN ('scheduled', 'active')
+      GROUP BY s.session_id
+      ORDER BY s.start_time ASC`,
+      [userId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        sessions: sessions.map(s => ({
+          sessionId: s.session_id,
+          title: s.title,
+          startTime: s.start_time,
+          endTime: s.end_time,
+          sessionType: s.session_type,
+          capacity: s.capacity,
+          location: s.location_details,
+          status: s.status,
+          enrolledCount: s.enrolled_count,
+          courseNames: s.course_names || 'No course assigned'
+        }))
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching tutor calendar:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch calendar data'
+    });
+  }
+};
+
 module.exports = {
   getStudentDashboard,
   getTutorDashboard,
   addStudentCourse,
   removeStudentCourse,
-  getStudentCalendar
+  getStudentCalendar,
+  getTutorCalendar
 };
