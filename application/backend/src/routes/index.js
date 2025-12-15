@@ -7,6 +7,7 @@ const dashboardController = require('../controllers/dashboardController');
 const tutorController = require('../controllers/tutorController');
 const messageController = require('../controllers/messageController');
 const tutorProfileController = require('../controllers/tutorProfileController');
+const sessionController = require('../controllers/sessionController');
 
 router.get('/health', (req, res) => {
   res.json({ ok: true, message: 'server is running' });
@@ -25,7 +26,9 @@ router.get('/api/courses', searchController.getCourses);
 router.get('/api/search', searchController.search);
 
 // Session routes
+router.post('/api/sessions', sessionController.createSession);
 router.get('/api/sessions/:id', searchController.getSessionById);
+router.delete('/api/sessions/:id', sessionController.deleteSession);
 
 // Dashboard routes
 router.get('/api/dashboard/student', dashboardController.getStudentDashboard);

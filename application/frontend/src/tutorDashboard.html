@@ -980,7 +980,7 @@
 
         <div class="section-header">
             <h2>My Posted Sessions</h2>
-            <a href="#" class="view-all-link">Create New Session</a>
+            <a href="javascript:void(0)" class="view-all-link" onclick="openCreateSessionModal()">Create New Session</a>
         </div>
 
         <div class="sessions-grid">
@@ -1329,6 +1329,85 @@
         </div>
         </div>
     </div>
+
+    <!-- Create Session Modal -->
+    <div id="createSessionModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create New Session</h2>
+                <button class="close-btn" onclick="closeSessionModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="sessionForm">
+                    <div class="form-group">
+                        <label for="sessionTitle">Session Title</label>
+                        <input type="text" id="sessionTitle" placeholder="e.g., Midterm Review, Chapter 5 Help Session" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sessionType">Session Type</label>
+                        <select id="sessionType" onchange="handleSessionTypeChange()" required>
+                            <option value="one_on_one">One-on-One</option>
+                            <option value="open">Open (Group)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Courses (select one or more)</label>
+                        <div id="sessionCourses" style="max-height: 200px; overflow-y: auto; border: 2px solid #e5e7eb; border-radius: 6px; padding: 0.75rem; background: white;">
+                        </div>
+                        <small style="color: #666; font-size: 0.85rem; margin-top: 0.25rem; display: block;">Check all courses this session will cover</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="sessionDate">Date</label>
+                        <input type="date" id="sessionDate" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="sessionStartTime">Start Time</label>
+                            <input type="time" id="sessionStartTime" required>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="sessionEndTime">End Time</label>
+                            <input type="time" id="sessionEndTime" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="sessionCapacity">Capacity (max students)</label>
+                        <input type="number" id="sessionCapacity" min="1" max="50" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sessionLocation">Location</label>
+                        <input type="text" id="sessionLocation" placeholder="e.g., Library Room 204 or Zoom link" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeSessionModal()">Cancel</button>
+                <button class="btn btn-primary" id="createSessionBtn" onclick="createSession()">Create Session</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Additional styles for session modal */
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 1rem;
+            background-color: white;
+        }
+        .form-row {
+            display: flex;
+            gap: 1rem;
+        }
+        @media (max-width: 480px) {
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+        }
+    </style>
 
 </body>
 </html>

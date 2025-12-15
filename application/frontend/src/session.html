@@ -529,6 +529,7 @@
         <h1 class="session-title" id="sessionTitle"></h1>
         <p class="session-subtitle" id="sessionSubtitle"></p>
         <span class="status-badge" id="statusBadge"></span>
+        <div class="session-courses" id="sessionCourses" style="margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem;"></div>
       </div>
 
       <div class="session-grid">
@@ -896,6 +897,27 @@
       document.getElementById("sessionSubtitle").textContent = `with ${session.tutor}`;
       document.getElementById("statusBadge").textContent = session.status;
 
+      // Display courses (from session-specific courses, not all tutor courses)
+      const coursesContainer = document.getElementById("sessionCourses");
+      if (session.course_names) {
+        // Backend returns course_names as comma-separated string from session_courses join
+        const coursesList = session.course_names.split(', ').filter(c => c.trim());
+        if (coursesList.length > 0) {
+          coursesContainer.innerHTML = coursesList.map(course =>
+            `<span style="background: #e5e7eb; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; color: #333;">${course.trim()}</span>`
+          ).join('');
+        }
+      } else if (session.courses) {
+        // Fallback for demo or different data format
+        const coursesList = Array.isArray(session.courses)
+          ? session.courses
+          : session.courses.split(', ');
+
+        coursesContainer.innerHTML = coursesList.map(course =>
+          `<span style="background: #e5e7eb; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; color: #333;">${course.trim()}</span>`
+        ).join('');
+      }
+
       // Details
       document.getElementById("sessionDate").textContent = formatDate(session.date);
       document.getElementById("sessionTime").textContent = formatTime(session.time);
@@ -964,9 +986,11 @@
           }
           return response.json();
         })
-        .then((session) => {
-          currentSession = session;
-          displaySession(session);
+        .then((result) => {
+          // Extract data from the response
+          const sessionData = result.success ? result.data : result;
+          currentSession = sessionData;
+          displaySession(sessionData);
         })
         .catch((error) => {
           console.error("Error loading session:", error);

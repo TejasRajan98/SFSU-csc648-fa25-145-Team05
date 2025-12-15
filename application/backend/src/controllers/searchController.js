@@ -141,7 +141,7 @@ exports.getCourses = async (req, res) => {
 exports.search = async (req, res) => {
   try {
     const q = (req.query.q || '').trim();
-    const subject = (req.query.subject || '').trim();
+    const department = (req.query.department || '').trim();
     const minRating = parseFloat(req.query.minRating || '0');
     const startDate = req.query.startDate || '';
     const endDate = req.query.endDate || '';
@@ -151,6 +151,7 @@ exports.search = async (req, res) => {
     let sessionQuery = `
       SELECT DISTINCT
         sess.session_id,
+        sess.title,
         sess.start_time,
         sess.end_time,
         sess.session_type,
@@ -163,8 +164,8 @@ exports.search = async (req, res) => {
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
         SUBSTRING_INDEX(
           GROUP_CONCAT(
-            DISTINCT c.course_number
-            ORDER BY c.course_number
+            DISTINCT CONCAT(d.code, ' ', c.course_number)
+            ORDER BY d.code, c.course_number
             SEPARATOR ', '
           ),
           ', ',
@@ -176,8 +177,8 @@ exports.search = async (req, res) => {
       LEFT JOIN tutor_ratings tr   ON u.user_id = tr.tutor_user_id
       LEFT JOIN tutor_subjects ts  ON u.user_id = ts.tutor_user_id
       LEFT JOIN subjects s         ON ts.subject_id = s.subject_id
-      LEFT JOIN tutor_courses tc   ON u.user_id = tc.tutor_user_id
-      LEFT JOIN courses c          ON tc.course_id = c.course_id
+      LEFT JOIN session_courses sc ON sess.session_id = sc.session_id
+      LEFT JOIN courses c          ON sc.course_id = c.course_id
       LEFT JOIN departments d      ON c.department_id = d.department_id
       WHERE tp.verification_status = 'verified'
         AND sess.status IN ('scheduled', 'active')
@@ -189,19 +190,21 @@ exports.search = async (req, res) => {
     if (q) {
       sessionQuery += ` AND (
         CONCAT(u.first_name, ' ', u.last_name) LIKE ? OR
-        s.name LIKE ? OR
-        c.course_title LIKE ? OR
-        REPLACE(c.course_title, ' ', '') LIKE ?
+        sess.title LIKE ? OR
+        d.code LIKE ? OR
+        c.course_number LIKE ? OR
+        CONCAT(d.code, ' ', c.course_number) LIKE ? OR
+        CONCAT(d.code, c.course_number) LIKE ?
       )`;
 
       const like = `%${q}%`;
       const likeNoSpaces = `%${noSpacesQ}%`;
-      sessionParams.push(like, like, like, likeNoSpaces);
+      sessionParams.push(like, like, like, like, like, likeNoSpaces);
     }
 
-    if (subject) {
-      sessionQuery += ` AND s.name LIKE ?`;
-      sessionParams.push(`%${subject}%`);
+    if (department) {
+      sessionQuery += ` AND d.code LIKE ?`;
+      sessionParams.push(`%${department}%`);
     }
 
     if (!Number.isNaN(minRating) && minRating > 0) {
@@ -222,6 +225,7 @@ exports.search = async (req, res) => {
     sessionQuery += `
       GROUP BY
         sess.session_id,
+        sess.title,
         sess.start_time,
         sess.end_time,
         sess.session_type,
@@ -245,8 +249,8 @@ exports.search = async (req, res) => {
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
         SUBSTRING_INDEX(
           GROUP_CONCAT(
-            DISTINCT c.course_number
-            ORDER BY c.course_number
+            DISTINCT CONCAT(d.code, ' ', c.course_number)
+            ORDER BY d.code, c.course_number
             SEPARATOR ', '
           ),
           ', ',
@@ -269,19 +273,20 @@ exports.search = async (req, res) => {
       tutorQuery += ` AND (
         CONCAT(u.first_name, ' ', u.last_name) LIKE ? OR
         tp.description LIKE ? OR
-        s.name LIKE ? OR
-        c.course_title LIKE ? OR
-        REPLACE(c.course_title, ' ', '') LIKE ?
+        d.code LIKE ? OR
+        c.course_number LIKE ? OR
+        CONCAT(d.code, ' ', c.course_number) LIKE ? OR
+        CONCAT(d.code, c.course_number) LIKE ?
       )`;
 
       const like = `%${q}%`;
       const likeNoSpaces = `%${noSpacesQ}%`;
-      tutorParams.push(like, like, like, like, likeNoSpaces);
+      tutorParams.push(like, like, like, like, like, likeNoSpaces);
     }
 
-    if (subject) {
-      tutorQuery += ` AND s.name LIKE ?`;
-      tutorParams.push(`%${subject}%`);
+    if (department) {
+      tutorQuery += ` AND d.code LIKE ?`;
+      tutorParams.push(`%${department}%`);
     }
 
     if (!Number.isNaN(minRating) && minRating > 0) {
@@ -304,6 +309,7 @@ exports.search = async (req, res) => {
 
     const sessions = sessionRows.map((row) => ({
       session_id: row.session_id,
+      title: row.title || 'Tutoring Session',
       start_time: row.start_time,
       end_time: row.end_time,
       session_type: row.session_type,
@@ -356,6 +362,7 @@ exports.getSessionById = async (req, res) => {
     const query = `
       SELECT
         sess.session_id,
+        sess.title,
         sess.start_time,
         sess.end_time,
         sess.session_type,
@@ -366,14 +373,10 @@ exports.getSessionById = async (req, res) => {
         u.user_id AS tutor_id,
         COALESCE(tr.rating_avg, 0) AS tutor_rating,
         GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ') AS subjects,
-        SUBSTRING_INDEX(
-          GROUP_CONCAT(
-            DISTINCT c.course_number
-            ORDER BY c.course_number
-            SEPARATOR ', '
-          ),
-          ', ',
-          3
+        GROUP_CONCAT(
+          DISTINCT CONCAT(d.code, ' ', c.course_number)
+          ORDER BY d.code, c.course_number
+          SEPARATOR ', '
         ) AS courses
       FROM sessions sess
       INNER JOIN users u           ON sess.tutor_id = u.user_id
@@ -381,12 +384,13 @@ exports.getSessionById = async (req, res) => {
       LEFT JOIN tutor_ratings tr   ON u.user_id = tr.tutor_user_id
       LEFT JOIN tutor_subjects ts  ON u.user_id = ts.tutor_user_id
       LEFT JOIN subjects s         ON ts.subject_id = s.subject_id
-      LEFT JOIN tutor_courses tc   ON u.user_id = tc.tutor_user_id
-      LEFT JOIN courses c          ON tc.course_id = c.course_id
+      LEFT JOIN session_courses sc ON sess.session_id = sc.session_id
+      LEFT JOIN courses c          ON sc.course_id = c.course_id
       LEFT JOIN departments d      ON c.department_id = d.department_id
       WHERE sess.session_id = ?
       GROUP BY
         sess.session_id,
+        sess.title,
         sess.start_time,
         sess.end_time,
         sess.session_type,
@@ -428,7 +432,7 @@ exports.getSessionById = async (req, res) => {
       time: startTime.toTimeString().slice(0, 5),
       duration: duration,
       type: row.session_type,
-      subject: row.subjects ? row.subjects.split(', ')[0] : 'General Tutoring',
+      subject: row.title || 'Tutoring Session',
       subjects: row.subjects ? row.subjects.split(', ').filter(Boolean) : [],
       courses: row.courses ? row.courses.split(', ').filter(Boolean) : [],
       location: row.location_details || 'TBD',

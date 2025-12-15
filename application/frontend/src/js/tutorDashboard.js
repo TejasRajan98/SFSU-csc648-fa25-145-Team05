@@ -4,6 +4,9 @@
 
 const API_BASE_URL = window.location.origin;
 
+// Store tutor's courses for session creation
+let tutorCourses = [];
+
 // Helper function to show messages
 function showMessage(message, isError = false) {
   const errorElement = document.getElementById('error-message');
@@ -113,6 +116,9 @@ async function loadTutorDashboard() {
 // Populate the dashboard with data
 function populateDashboard(data) {
   const { profile, courses, sessions, stats } = data;
+
+  // Store courses for session creation dropdown
+  tutorCourses = courses;
 
   // Update profile header
   const nameElement = document.querySelector('.profile-info h1');
@@ -274,7 +280,7 @@ function populateSessions(sessions) {
     return `
     <div class="session-card">
       <div class="session-header">
-        <h3>${session.sessionType === 'one_on_one' ? 'One-on-One' : 'Group'} Session</h3>
+        <h3>${escapeHtml(session.title || 'Tutoring Session')}</h3>
         <span class="session-status ${getStatusClass(session.status)}">${getStatusText(session.status)}</span>
       </div>
       <div class="session-info">
@@ -427,4 +433,188 @@ async function editCourse(courseId) {
   console.log('Edit course:', courseId);
   openManageCourseModal();
   // You can add logic here to fetch and populate the form with existing course data
+}
+
+
+// ========== SESSION CREATION FUNCTIONS ==========
+
+// Open the create session modal
+function openCreateSessionModal() {
+  // Populate course checkboxes
+  const courseContainer = document.getElementById('sessionCourses');
+  courseContainer.innerHTML = '';
+
+  if (tutorCourses.length === 0) {
+    showMessage('Please add at least one course before creating a session.', true);
+    return;
+  }
+
+  tutorCourses.forEach(course => {
+    const checkboxWrapper = document.createElement('div');
+    checkboxWrapper.style.display = 'flex';
+    checkboxWrapper.style.alignItems = 'center';
+    checkboxWrapper.style.padding = '0.5rem 0';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.id = `course_${course.courseId}`;
+    checkbox.value = course.courseId;
+    checkbox.className = 'course-checkbox';
+    checkbox.style.width = '18px';
+    checkbox.style.height = '18px';
+    checkbox.style.marginRight = '0.75rem';
+    checkbox.style.cursor = 'pointer';
+    checkbox.style.flexShrink = '0';
+
+    const label = document.createElement('label');
+    label.htmlFor = `course_${course.courseId}`;
+    label.textContent = course.code;
+    label.style.cursor = 'pointer';
+    label.style.fontSize = '0.95rem';
+
+    checkboxWrapper.appendChild(checkbox);
+    checkboxWrapper.appendChild(label);
+    courseContainer.appendChild(checkboxWrapper);
+  });
+
+  // Set minimum date to today
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('sessionDate').min = today;
+  document.getElementById('sessionDate').value = '';
+
+  // Reset form
+  document.getElementById('sessionForm').reset();
+  document.getElementById('sessionCapacity').value = 1;
+
+  // Re-populate checkboxes after reset (since reset clears them)
+  tutorCourses.forEach(course => {
+    const checkbox = document.getElementById(`course_${course.courseId}`);
+    if (checkbox) checkbox.checked = false;
+  });
+
+  // Show modal
+  document.getElementById('createSessionModal').style.display = 'flex';
+}
+
+// Close the create session modal
+function closeSessionModal() {
+  document.getElementById('createSessionModal').style.display = 'none';
+  document.getElementById('sessionForm').reset();
+}
+
+// Handle session type change - auto-adjust capacity
+function handleSessionTypeChange() {
+  const sessionType = document.getElementById('sessionType').value;
+  const capacityInput = document.getElementById('sessionCapacity');
+
+  if (sessionType === 'one_on_one') {
+    capacityInput.value = 1;
+    capacityInput.max = 1;
+    capacityInput.disabled = true;
+  } else {
+    capacityInput.value = 5;
+    capacityInput.max = 50;
+    capacityInput.disabled = false;
+  }
+}
+
+// Create a new session
+async function createSession() {
+  const sessionTitle = document.getElementById('sessionTitle').value;
+  const sessionType = document.getElementById('sessionType').value;
+
+  // Collect checked courses
+  const checkboxes = document.querySelectorAll('.course-checkbox:checked');
+  const courseIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+  const sessionDate = document.getElementById('sessionDate').value;
+  const startTime = document.getElementById('sessionStartTime').value;
+  const endTime = document.getElementById('sessionEndTime').value;
+  const capacity = document.getElementById('sessionCapacity').value;
+  const location = document.getElementById('sessionLocation').value;
+
+  // Validate required fields
+  if (!sessionTitle.trim()) {
+    showMessage('Please enter a title for this session.', true);
+    return;
+  }
+
+  if (courseIds.length === 0) {
+    showMessage('Please select at least one course for this session.', true);
+    return;
+  }
+
+  if (!sessionDate) {
+    showMessage('Please select a date for this session.', true);
+    return;
+  }
+
+  if (!startTime || !endTime) {
+    showMessage('Please select start and end times.', true);
+    return;
+  }
+
+  if (!location.trim()) {
+    showMessage('Please enter a location for this session.', true);
+    return;
+  }
+
+  // Validate end time is after start time
+  if (endTime <= startTime) {
+    showMessage('End time must be after start time.', true);
+    return;
+  }
+
+  // Create datetime strings
+  const startDateTime = `${sessionDate}T${startTime}:00`;
+  const endDateTime = `${sessionDate}T${endTime}:00`;
+
+  // Validate session is in the future
+  const now = new Date();
+  const sessionStart = new Date(startDateTime);
+  if (sessionStart <= now) {
+    showMessage('Session must be scheduled in the future.', true);
+    return;
+  }
+
+  // Disable button while saving
+  const createBtn = document.getElementById('createSessionBtn');
+  const originalText = createBtn.textContent;
+  createBtn.textContent = 'Creating...';
+  createBtn.disabled = true;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        title: sessionTitle.trim(),
+        sessionType: sessionType,
+        courseIds: courseIds,
+        startTime: startDateTime,
+        endTime: endDateTime,
+        capacity: parseInt(capacity),
+        locationDetails: location.trim()
+      })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage('Session created successfully!', false);
+      closeSessionModal();
+      loadTutorDashboard(); // Refresh the dashboard to show new session
+    } else {
+      showMessage('Failed to create session: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error creating session:', error);
+    showMessage('Failed to create session. Please try again.', true);
+  } finally {
+    createBtn.textContent = originalText;
+    createBtn.disabled = false;
+  }
 }

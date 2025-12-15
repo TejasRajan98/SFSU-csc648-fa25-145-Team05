@@ -9,7 +9,9 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0
+  queueLimit: 0,
+  timezone: 'Z', // Use UTC to prevent timezone conversion issues
+  dateStrings: true // Return dates as strings to preserve exact values
 });
 
 // Export promise-based pool for async/await support

@@ -199,6 +199,7 @@ const getTutorDashboard = async (req, res) => {
     const [sessions] = await pool.query(
       `SELECT
         s.session_id,
+        s.title,
         s.start_time,
         s.end_time,
         s.session_type,
@@ -208,8 +209,8 @@ const getTutorDashboard = async (req, res) => {
         s.created_at,
         COUNT(DISTINCT sa.user_id) AS enrolled_count,
         GROUP_CONCAT(
-          DISTINCT CONCAT(d.code, ' ', c.course_title)
-          ORDER BY d.code, c.course_title
+          DISTINCT CONCAT(d.code, ' ', c.course_number)
+          ORDER BY d.code, c.course_number
           SEPARATOR ', '
         ) AS course_names,
         GROUP_CONCAT(
@@ -282,6 +283,7 @@ const getTutorDashboard = async (req, res) => {
         }),
         sessions: sessions.map(s => ({
           sessionId: s.session_id,
+          title: s.title,
           startTime: s.start_time,
           endTime: s.end_time,
           sessionType: s.session_type,
@@ -348,6 +350,29 @@ const addStudentCourse = async (req, res) => {
     const departmentCode = code.split(' ')[0].toUpperCase();
     const courseNumber = code.split(' ')[1] || '000';
 
+    // Map department codes to full names
+    const departmentNames = {
+      'CSC': 'Computer Science',
+      'MATH': 'Mathematics',
+      'PHYS': 'Physics',
+      'CHEM': 'Chemistry',
+      'BIOL': 'Biology',
+      'ENG': 'Engineering',
+      'ECON': 'Economics',
+      'PSYC': 'Psychology',
+      'HIST': 'History',
+      'ENGL': 'English',
+      'ART': 'Art',
+      'MUS': 'Music',
+      'BUS': 'Business',
+      'ACCT': 'Accounting',
+      'FIN': 'Finance',
+      'MGMT': 'Management',
+      'MKTG': 'Marketing'
+    };
+
+    const departmentName = departmentNames[departmentCode] || departmentCode;
+
     // Get or create department
     let [departments] = await pool.query(
       'SELECT department_id FROM departments WHERE code = ?',
@@ -358,7 +383,7 @@ const addStudentCourse = async (req, res) => {
     if (departments.length === 0) {
       const [result] = await pool.query(
         'INSERT INTO departments (code, name) VALUES (?, ?)',
-        [departmentCode, departmentCode]
+        [departmentCode, departmentName]
       );
       departmentId = result.insertId;
     } else {
