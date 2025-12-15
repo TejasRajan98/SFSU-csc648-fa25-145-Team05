@@ -204,7 +204,8 @@ function openEditProfileModal() {
     
     // Format graduation date to MM/YYYY
     if (currentProfile.expectedGraduation) {
-        const date = new Date(currentProfile.expectedGraduation);
+        // Add T12:00:00 to avoid timezone shift issues
+        const date = new Date(currentProfile.expectedGraduation + 'T12:00:00');
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const year = date.getFullYear();
         document.getElementById('editGraduationDate').value = `${month}/${year}`;
@@ -309,7 +310,9 @@ document.addEventListener('DOMContentLoaded', () => {
 // Format date for display
 function formatDate(dateString) {
   if (!dateString) return 'Not set';
-  const date = new Date(dateString);
+  // Parse as local date to avoid timezone shift issues
+  // dateString is in format "YYYY-MM-DD" - adding T12:00:00 prevents day shift
+  const date = new Date(dateString + 'T12:00:00');
   return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
 
