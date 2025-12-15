@@ -651,7 +651,7 @@
                 ${session.subjects.map(s => `<span class="pill">${s}</span>`).join('')}
               </div>
             ` : ''}
-            <button class="book-button" onclick="bookSession(${session.session_id})">Book This Session</button>
+            <button class="book-button" onclick="viewSession(${session.session_id})">View Session</button>
           </div>
         `).join('');
       } else {
@@ -731,9 +731,19 @@
       }, 4000);
     }
 
-    function bookSession(sessionId) {
-      // TODO: Implement session booking
-      showToast('This feature will be implemented soon!', 'info');
+    function viewSession(sessionId) {
+      // Check if user is logged in
+      const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+
+      if (!isLoggedIn) {
+        // Redirect to login page if not logged in
+        window.location.href = 'auth/login.html';
+        return;
+      }
+
+      // Redirect to session detail page with source parameter for back button
+      const tutorId = getTutorId();
+      window.location.href = `session.html?id=${sessionId}&source=tutor&tutorId=${tutorId}`;
     }
 
     // Handle back button to preserve search results
@@ -743,14 +753,10 @@
       const params = new URLSearchParams(window.location.search);
       const returnParams = params.get('returnParams');
 
-      // Check if there's history to go back to
-      if (document.referrer.includes('search.html') || window.history.length > 1) {
-        window.history.back();
-      } else {
-        // Fallback to search page with preserved search parameters
-        const searchUrl = returnParams ? 'search.html' + decodeURIComponent(returnParams) : 'search.html';
-        window.location.href = searchUrl;
-      }
+      // Always go directly to search page to avoid loops with session page
+      // Use returnParams if available to preserve search filters
+      const searchUrl = returnParams ? 'search.html' + decodeURIComponent(returnParams) : 'search.html';
+      window.location.href = searchUrl;
     });
 
     // Load profile on page load

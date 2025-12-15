@@ -365,8 +365,210 @@ async function removeSession(sessionId) {
   }
 }
 
-function viewEnrollments(sessionId) {
-  console.log('View enrollments for session:', sessionId);
+let currentEnrollmentSessionId = null;
+
+async function viewEnrollments(sessionId) {
+  currentEnrollmentSessionId = sessionId;
+  document.getElementById('enrollmentsModal').style.display = 'flex';
+  document.getElementById('enrollmentsModalBody').innerHTML = '<div class="loading-state">Loading enrollments...</div>';
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${sessionId}/enrollments`, {
+      credentials: 'include'
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      renderEnrollments(result.data);
+    } else {
+      document.getElementById('enrollmentsModalBody').innerHTML = `
+        <div class="empty-enrollment">Failed to load enrollments: ${result.message || 'Unknown error'}</div>
+      `;
+    }
+  } catch (error) {
+    console.error('Error fetching enrollments:', error);
+    document.getElementById('enrollmentsModalBody').innerHTML = `
+      <div class="empty-enrollment">Failed to load enrollments. Please try again.</div>
+    `;
+  }
+}
+
+function renderEnrollments(data) {
+  document.getElementById('enrollmentsModalTitle').textContent = data.sessionTitle || 'Session Enrollments';
+
+  const fillPercent = Math.min((data.enrolledCount / data.capacity) * 100, 100);
+  const isFull = data.enrolledCount >= data.capacity;
+
+  let html = `
+    <div class="capacity-info">
+      <span><strong>Capacity:</strong> ${data.enrolledCount} / ${data.capacity} students</span>
+      <div class="capacity-bar">
+        <div class="capacity-fill ${isFull ? 'full' : ''}" style="width: ${fillPercent}%"></div>
+      </div>
+    </div>
+  `;
+
+  // Enrolled Students Section
+  html += `
+    <div class="enrollment-section">
+      <h3>Enrolled Students <span class="enrollment-count">${data.enrolledCount}</span></h3>
+  `;
+
+  if (data.enrollments.length > 0) {
+    html += '<div class="enrollment-list">';
+    data.enrollments.forEach(student => {
+      const enrolledDate = new Date(student.enrolled_at).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      html += `
+        <div class="enrollment-item">
+          <div class="enrollment-info">
+            <span class="enrollment-name">${escapeHtml(student.student_name)}</span>
+            <span class="enrollment-email">${escapeHtml(student.email)}</span>
+            <span class="enrollment-date">Enrolled: ${enrolledDate}</span>
+          </div>
+          <div class="enrollment-actions">
+            <button class="enrollment-btn remove" onclick="removeStudent(${currentEnrollmentSessionId}, ${student.user_id}, '${escapeHtml(student.student_name)}')">
+              Remove
+            </button>
+          </div>
+        </div>
+      `;
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="enrollment-list"><div class="empty-enrollment">No students enrolled yet</div></div>';
+  }
+
+  html += '</div>';
+
+  // Pending Requests Section
+  if (data.pendingRequests.length > 0) {
+    html += `
+      <div class="enrollment-section">
+        <h3>Pending Requests <span class="enrollment-count" style="background: #fef3c7; color: #92400e;">${data.pendingRequests.length}</span></h3>
+        <div class="enrollment-list">
+    `;
+
+    data.pendingRequests.forEach(request => {
+      const requestDate = new Date(request.created_at).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      html += `
+        <div class="enrollment-item">
+          <div class="enrollment-info">
+            <span class="enrollment-name">${escapeHtml(request.student_name)}</span>
+            <span class="enrollment-email">${escapeHtml(request.email)}</span>
+            <span class="enrollment-date">Requested: ${requestDate}</span>
+          </div>
+          <div class="enrollment-actions">
+            <button class="enrollment-btn accept" onclick="acceptRequestFromModal(${request.request_id})">
+              Accept
+            </button>
+            <button class="enrollment-btn deny" onclick="denyRequestFromModal(${request.request_id})">
+              Deny
+            </button>
+          </div>
+        </div>
+      `;
+    });
+
+    html += '</div></div>';
+  }
+
+  document.getElementById('enrollmentsModalBody').innerHTML = html;
+}
+
+function closeEnrollmentsModal() {
+  document.getElementById('enrollmentsModal').style.display = 'none';
+  currentEnrollmentSessionId = null;
+}
+
+async function removeStudent(sessionId, studentId, studentName) {
+  const confirmed = await showConfirm(
+    `Are you sure you want to remove ${studentName} from this session?`,
+    'Remove Student'
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${sessionId}/students/${studentId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage('Student removed successfully!', false);
+      viewEnrollments(sessionId); // Refresh the modal
+      loadTutorDashboard(); // Refresh dashboard counts
+    } else {
+      showMessage('Failed to remove student: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error removing student:', error);
+    showMessage('Failed to remove student. Please try again.', true);
+  }
+}
+
+async function acceptRequestFromModal(requestId) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/session-requests/${requestId}/accept`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage(result.message || 'Request accepted!', false);
+      if (currentEnrollmentSessionId) {
+        viewEnrollments(currentEnrollmentSessionId); // Refresh the modal
+      }
+      loadTutorDashboard(); // Refresh dashboard counts
+    } else {
+      showMessage('Failed to accept request: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error accepting request:', error);
+    showMessage('Failed to accept request. Please try again.', true);
+  }
+}
+
+async function denyRequestFromModal(requestId) {
+  // Use showPrompt if available, otherwise simple handling
+  const reason = window.prompt('Optional: Enter a reason for denying this request (or leave blank):');
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/session-requests/${requestId}/deny`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ reason: reason || '' })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage(result.message || 'Request denied', false);
+      if (currentEnrollmentSessionId) {
+        viewEnrollments(currentEnrollmentSessionId); // Refresh the modal
+      }
+      loadTutorDashboard(); // Refresh dashboard counts
+    } else {
+      showMessage('Failed to deny request: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error denying request:', error);
+    showMessage('Failed to deny request. Please try again.', true);
+  }
 }
 
 // Load dashboard when page loads

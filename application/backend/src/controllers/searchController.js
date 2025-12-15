@@ -170,7 +170,8 @@ exports.search = async (req, res) => {
           ),
           ', ',
           3
-        ) AS courses
+        ) AS courses,
+        (SELECT COUNT(*) FROM session_attendees sa WHERE sa.session_id = sess.session_id) AS enrolled_count
       FROM sessions sess
       INNER JOIN users u           ON sess.tutor_id = u.user_id
       INNER JOIN tutor_profiles tp ON u.user_id = tp.user_id
@@ -236,6 +237,7 @@ exports.search = async (req, res) => {
         u.first_name,
         u.last_name,
         tr.rating_avg
+      HAVING (SELECT COUNT(*) FROM session_attendees sa WHERE sa.session_id = sess.session_id) < sess.capacity
       ORDER BY sess.start_time ASC
     `;
 

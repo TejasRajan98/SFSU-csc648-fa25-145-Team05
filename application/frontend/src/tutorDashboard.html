@@ -1387,6 +1387,22 @@
         </div>
     </div>
 
+    <!-- View Enrollments Modal -->
+    <div id="enrollmentsModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2 id="enrollmentsModalTitle">Session Enrollments</h2>
+                <button class="close-btn" onclick="closeEnrollmentsModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="enrollmentsModalBody">
+                <div class="loading-state">Loading enrollments...</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeEnrollmentsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
     <style>
         /* Additional styles for session modal */
         .form-group select {
@@ -1406,6 +1422,127 @@
                 flex-direction: column;
                 gap: 0;
             }
+        }
+        /* Enrollment modal styles */
+        .enrollment-section {
+            margin-bottom: 1.5rem;
+        }
+        .enrollment-section h3 {
+            font-size: 1rem;
+            color: #333;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .enrollment-count {
+            background: #e8eefc;
+            color: #2f4ba5;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .enrollment-list {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .enrollment-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #e5e7eb;
+            background: white;
+        }
+        .enrollment-item:last-child {
+            border-bottom: none;
+        }
+        .enrollment-item:hover {
+            background: #f9fafb;
+        }
+        .enrollment-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .enrollment-name {
+            font-weight: 600;
+            color: #333;
+        }
+        .enrollment-email {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        .enrollment-date {
+            font-size: 0.8rem;
+            color: #999;
+        }
+        .enrollment-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .enrollment-btn {
+            padding: 0.4rem 0.75rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .enrollment-btn.remove {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .enrollment-btn.remove:hover {
+            background: #fecaca;
+        }
+        .enrollment-btn.accept {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .enrollment-btn.accept:hover {
+            background: #a7f3d0;
+        }
+        .enrollment-btn.deny {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .enrollment-btn.deny:hover {
+            background: #fecaca;
+        }
+        .empty-enrollment {
+            padding: 1.5rem;
+            text-align: center;
+            color: #999;
+            font-style: italic;
+        }
+        .capacity-info {
+            background: #f3f4f6;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .capacity-info strong {
+            color: #333;
+        }
+        .capacity-bar {
+            width: 100px;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .capacity-fill {
+            height: 100%;
+            background: #2f4ba5;
+            transition: width 0.3s;
+        }
+        .capacity-fill.full {
+            background: #ef4444;
         }
     </style>
 

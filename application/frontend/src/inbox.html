@@ -322,6 +322,9 @@
     .message-subject {
       color: #333;
       margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
     .message-preview {
       color: #666;
@@ -334,6 +337,27 @@
       color: #999;
       font-size: 0.85rem;
       white-space: nowrap;
+    }
+    /* Session request badge */
+    .request-badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .request-badge.pending {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .request-badge.accepted {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .request-badge.denied {
+      background: #fee2e2;
+      color: #991b1b;
     }
 
     /* Message Detail */
@@ -389,6 +413,60 @@
       overflow-y: auto;
       line-height: 1.6;
       color: #333;
+    }
+    /* Session request action buttons */
+    .request-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 2px solid #e5e7eb;
+    }
+    .request-action-btn {
+      flex: 1;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .request-action-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .request-action-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .request-action-btn.accept {
+      background: #10b981;
+      color: white;
+    }
+    .request-action-btn.accept:hover:not(:disabled) {
+      background: #059669;
+    }
+    .request-action-btn.deny {
+      background: #ef4444;
+      color: white;
+    }
+    .request-action-btn.deny:hover:not(:disabled) {
+      background: #dc2626;
+    }
+    .request-status-badge {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .request-status-badge.accepted {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .request-status-badge.denied {
+      background: #fee2e2;
+      color: #991b1b;
     }
 
     /* Compose Modal */
@@ -571,6 +649,64 @@
       justify-content: center;
     }
 
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 1rem;
+      border-top: 1px solid #e5e7eb;
+      background: #fafafa;
+    }
+    .pagination-btn {
+      padding: 0.5rem 1rem;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .pagination-btn:hover:not(:disabled) {
+      background: #e5e7eb;
+      border-color: #d1d5db;
+    }
+    .pagination-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .pagination-info {
+      color: #666;
+      font-size: 0.9rem;
+      padding: 0 1rem;
+    }
+    .pagination-pages {
+      display: flex;
+      gap: 0.25rem;
+    }
+    .page-btn {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .page-btn:hover:not(.active) {
+      background: #e5e7eb;
+    }
+    .page-btn.active {
+      background: #2f4ba5;
+      color: white;
+      border-color: #2f4ba5;
+    }
+
     @media (max-width: 900px) {
       .inbox-container {
         grid-template-columns: 1fr;
@@ -649,6 +785,13 @@
         <!-- Messages will be populated here -->
       </div>
 
+      <!-- Pagination -->
+      <div id="paginationContainer" class="pagination" style="display: none;">
+        <button class="pagination-btn" id="prevPageBtn" onclick="goToPage(currentPage - 1)">← Prev</button>
+        <div class="pagination-pages" id="pageNumbers"></div>
+        <button class="pagination-btn" id="nextPageBtn" onclick="goToPage(currentPage + 1)">Next →</button>
+      </div>
+
       <!-- Message Detail View -->
       <div id="messageDetail" class="message-detail">
         <div class="detail-header">
@@ -666,6 +809,10 @@
           <div class="detail-date" id="detailDate"></div>
         </div>
         <div class="detail-body" id="detailBody"></div>
+        <!-- Session request actions (only shown for session_join_request messages) -->
+        <div id="requestActionsContainer" style="display: none; padding: 1.5rem; border-top: 2px solid #e5e7eb;">
+          <div id="requestActionsContent"></div>
+        </div>
       </div>
     </main>
   </div>
@@ -714,6 +861,19 @@
     </div>
   </div>
 
+  <!-- Deny Reason Modal -->
+  <div id="denyReasonModal" class="confirm-modal">
+    <div class="confirm-content" style="max-width: 450px; text-align: left;">
+      <h3 style="margin-bottom: 1rem; color: #333; text-align: center;">Deny Request</h3>
+      <p style="color: #666; margin-bottom: 1rem; text-align: center;">Optionally provide a reason for the student.</p>
+      <textarea id="denyReasonText" placeholder="Enter a reason (optional)..." style="width: 100%; min-height: 100px; padding: 0.75rem; border: 2px solid #e5e7eb; border-radius: 6px; font-size: 1rem; font-family: Arial, sans-serif; resize: vertical; margin-bottom: 1rem;"></textarea>
+      <div class="confirm-actions">
+        <button class="btn-secondary" onclick="closeDenyReasonModal()">Cancel</button>
+        <button class="btn-primary" id="denyReasonConfirm" style="background: #ef4444;">Deny Request</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     function showToast(message, type = 'info') {
       const toast = document.getElementById('toast');
@@ -750,6 +910,10 @@
     let isLoading = false;
     let editingDraftId = null; // Track if we're editing a draft
     let isOperationInProgress = false; // Track if an operation is in progress
+
+    // Pagination settings
+    const MESSAGES_PER_PAGE = 6;
+    let currentPage = 1;
 
     // Helper to set button loading state
     function setButtonLoading(buttonId, isLoading, originalText = null) {
@@ -812,7 +976,16 @@
             preview: extractPreview(msg.body),
             body: msg.body,
             date: msg.date,
-            unread: msg.unread
+            unread: msg.unread,
+            // Session request fields
+            messageType: msg.messageType || 'normal',
+            requestId: msg.requestId,
+            sessionId: msg.sessionId,
+            requestStatus: msg.requestStatus,
+            sessionTitle: msg.sessionTitle,
+            sessionStartTime: msg.sessionStartTime,
+            sessionCapacity: msg.sessionCapacity,
+            sessionEnrolled: msg.sessionEnrolled
           }));
         } else {
           inboxMessages = [];
@@ -951,25 +1124,80 @@
       }
     }
 
-    function renderMessageList() {
-      const listEl = document.getElementById('messageList');
+    function getTotalPages() {
+      const messages = getCurrentMessages();
+      return Math.ceil(messages.length / MESSAGES_PER_PAGE);
+    }
 
-      if (isLoading) {
-        listEl.innerHTML = '<div class="empty-state">Loading messages...</div>';
+    function getPagedMessages() {
+      const messages = getCurrentMessages();
+      const startIndex = (currentPage - 1) * MESSAGES_PER_PAGE;
+      const endIndex = startIndex + MESSAGES_PER_PAGE;
+      return messages.slice(startIndex, endIndex);
+    }
+
+    function goToPage(page) {
+      const totalPages = getTotalPages();
+      if (page < 1 || page > totalPages) return;
+      currentPage = page;
+      renderMessageList();
+      renderPagination();
+    }
+
+    function renderPagination() {
+      const paginationContainer = document.getElementById('paginationContainer');
+      const pageNumbersContainer = document.getElementById('pageNumbers');
+      const prevBtn = document.getElementById('prevPageBtn');
+      const nextBtn = document.getElementById('nextPageBtn');
+
+      const totalPages = getTotalPages();
+      const messages = getCurrentMessages();
+
+      // Hide pagination if no messages or only one page
+      if (messages.length === 0 || totalPages <= 1) {
+        paginationContainer.style.display = 'none';
         return;
       }
 
-      const messages = getCurrentMessages();
+      paginationContainer.style.display = 'flex';
 
-      if (messages.length === 0) {
+      // Update prev/next buttons
+      prevBtn.disabled = currentPage === 1;
+      nextBtn.disabled = currentPage === totalPages;
+
+      // Render page numbers
+      let pageNumbersHtml = '';
+      for (let i = 1; i <= totalPages; i++) {
+        pageNumbersHtml += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+      }
+      pageNumbersContainer.innerHTML = pageNumbersHtml;
+    }
+
+    function renderMessageList() {
+      const listEl = document.getElementById('messageList');
+      const paginationContainer = document.getElementById('paginationContainer');
+
+      if (isLoading) {
+        listEl.innerHTML = '<div class="empty-state">Loading messages...</div>';
+        paginationContainer.style.display = 'none';
+        return;
+      }
+
+      const allMessages = getCurrentMessages();
+
+      if (allMessages.length === 0) {
         const emptyMsg = currentFolder === 'trash'
           ? 'Trash is empty'
           : currentFolder === 'drafts'
             ? 'No drafts'
             : 'No messages in this folder';
         listEl.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
+        paginationContainer.style.display = 'none';
         return;
       }
+
+      // Get messages for current page
+      const messages = getPagedMessages();
 
       listEl.innerHTML = messages.map(msg => {
         let displayName = '';
@@ -983,21 +1211,36 @@
           displayName = msg.from;
         }
 
+        // Session request badge HTML
+        let badgeHtml = '';
+        if (currentFolder === 'inbox' && msg.messageType === 'session_join_request') {
+          const status = msg.requestStatus || 'pending';
+          const statusText = status === 'pending' ? 'Session Request' : status.charAt(0).toUpperCase() + status.slice(1);
+          badgeHtml = `<span class="request-badge ${status}">${statusText}</span>`;
+        }
+
         return `
           <div class="message-item ${msg.unread ? 'unread' : ''}" onclick="openMessage(${msg.id})">
             <div>
               <div class="message-sender">${escapeHtml(displayName)}</div>
-              <div class="message-subject">${escapeHtml(msg.subject) || '(No subject)'}</div>
+              <div class="message-subject">
+                <span>${escapeHtml(msg.subject) || '(No subject)'}</span>
+                ${badgeHtml}
+              </div>
               <div class="message-preview">${escapeHtml(msg.preview) || '(No content)'}</div>
             </div>
             <div class="message-time">${formatDate(msg.date)}</div>
           </div>
         `;
       }).join('');
+
+      // Render pagination
+      renderPagination();
     }
 
     async function switchFolder(folder) {
       currentFolder = folder;
+      currentPage = 1; // Reset to first page when switching folders
 
       // Update active folder
       document.querySelectorAll('.folder-item').forEach(item => {
@@ -1039,6 +1282,8 @@
         try {
           await fetch(`/api/messages/${id}/read`, { method: 'PATCH', credentials: 'include' });
           message.unread = false;
+          // Re-render the list to remove the blue highlight before hiding it
+          renderMessageList();
           updateUnreadCount();
           if (window.authUtils && window.authUtils.refreshInboxBadge) {
             window.authUtils.refreshInboxBadge();
@@ -1070,16 +1315,57 @@
       document.getElementById('restoreBtn').style.display = currentFolder === 'trash' ? 'inline-block' : 'none';
       document.getElementById('deleteBtn').textContent = currentFolder === 'trash' ? '🗑️ Delete Forever' : '🗑️ Delete';
 
-      // Show detail, hide list
-      document.getElementById('messageList').style.display = 'none';
-      document.getElementById('messageDetail').classList.add('active');
+      // Handle session request actions
+      const requestActionsContainer = document.getElementById('requestActionsContainer');
+      const requestActionsContent = document.getElementById('requestActionsContent');
 
-      renderMessageList();
+      // Ensure requestId is a valid number
+      const validRequestId = message.requestId && !isNaN(parseInt(message.requestId, 10));
+
+      if (currentFolder === 'inbox' && message.messageType === 'session_join_request' && validRequestId) {
+        requestActionsContainer.style.display = 'block';
+        const requestIdNum = parseInt(message.requestId, 10);
+
+        if (message.requestStatus === 'pending') {
+          // Show Accept/Deny buttons
+          const spotsLeft = message.sessionCapacity - message.sessionEnrolled;
+          requestActionsContent.innerHTML = `
+            <div style="margin-bottom: 1rem;">
+              <strong>Session:</strong> ${escapeHtml(message.sessionTitle || 'Tutoring Session')}<br>
+              <strong>Available Spots:</strong> ${spotsLeft} / ${message.sessionCapacity}
+            </div>
+            <div class="request-actions" style="margin-top: 0; padding-top: 0; border-top: none;">
+              <button class="request-action-btn accept" onclick="acceptRequest(${requestIdNum})" id="acceptBtn">
+                ✓ Accept Student
+              </button>
+              <button class="request-action-btn deny" onclick="denyRequest(${requestIdNum})" id="denyBtn">
+                ✗ Deny Request
+              </button>
+            </div>
+          `;
+        } else {
+          // Show status badge
+          const statusClass = message.requestStatus === 'accepted' ? 'accepted' : 'denied';
+          const statusText = message.requestStatus === 'accepted' ? '✓ Student Accepted' : '✗ Request Denied';
+          requestActionsContent.innerHTML = `
+            <div class="request-status-badge ${statusClass}">${statusText}</div>
+          `;
+        }
+      } else {
+        requestActionsContainer.style.display = 'none';
+        requestActionsContent.innerHTML = '';
+      }
+
+      // Show detail, hide list and pagination
+      document.getElementById('messageList').style.display = 'none';
+      document.getElementById('paginationContainer').style.display = 'none';
+      document.getElementById('messageDetail').classList.add('active');
     }
 
     function closeDetail() {
       document.getElementById('messageList').style.display = 'block';
       document.getElementById('messageDetail').classList.remove('active');
+      document.getElementById('paginationContainer').style.display = getTotalPages() > 1 ? 'flex' : 'none';
       selectedMessage = null;
     }
 
@@ -1206,6 +1492,12 @@
             // If moved to trash (not permanent delete), also refresh trash
             if (!isTrash) {
               await fetchTrashMessages();
+            }
+
+            // If current page is now empty and we're not on page 1, go to previous page
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages && currentPage > 1) {
+              currentPage = Math.max(1, totalPages);
             }
 
             renderMessageList();
@@ -1423,6 +1715,165 @@
           sendBtn.disabled = false;
           sendBtn.textContent = 'Send';
         }
+      }
+    }
+
+    // Accept a session join request
+    async function acceptRequest(requestId) {
+      if (isOperationInProgress) return;
+
+      // Validate requestId before making the API call
+      if (!requestId || isNaN(parseInt(requestId, 10))) {
+        console.error('Invalid requestId:', requestId);
+        showToast('Invalid request ID. Please refresh and try again.', 'error');
+        return;
+      }
+
+      isOperationInProgress = true;
+      const acceptBtn = document.getElementById('acceptBtn');
+      const denyBtn = document.getElementById('denyBtn');
+      if (acceptBtn) {
+        acceptBtn.disabled = true;
+        acceptBtn.textContent = 'Accepting...';
+      }
+      if (denyBtn) denyBtn.disabled = true;
+
+      try {
+        const response = await fetch(`/api/session-requests/${requestId}/accept`, {
+          method: 'POST',
+          credentials: 'include'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          showToast(data.message || 'Request accepted!', 'success');
+
+          // Update the message in local state
+          if (selectedMessage) {
+            selectedMessage.requestStatus = 'accepted';
+          }
+
+          // Refresh inbox to get updated data
+          await fetchInboxMessages();
+          renderMessageList();
+
+          // Update the actions display
+          if (selectedMessage) {
+            openMessage(selectedMessage.id);
+          }
+        } else {
+          showToast(data.message || 'Failed to accept request', 'error');
+          if (acceptBtn) {
+            acceptBtn.disabled = false;
+            acceptBtn.textContent = '✓ Accept Student';
+          }
+          if (denyBtn) denyBtn.disabled = false;
+        }
+      } catch (error) {
+        console.error('Error accepting request:', error);
+        showToast('Failed to accept request', 'error');
+        if (acceptBtn) {
+          acceptBtn.disabled = false;
+          acceptBtn.textContent = '✓ Accept Student';
+        }
+        if (denyBtn) denyBtn.disabled = false;
+      } finally {
+        isOperationInProgress = false;
+      }
+    }
+
+    // Deny reason modal handling
+    let pendingDenyRequestId = null;
+
+    function openDenyReasonModal(requestId) {
+      pendingDenyRequestId = requestId;
+      document.getElementById('denyReasonText').value = '';
+      document.getElementById('denyReasonModal').classList.add('active');
+      document.getElementById('denyReasonText').focus();
+    }
+
+    function closeDenyReasonModal() {
+      document.getElementById('denyReasonModal').classList.remove('active');
+      pendingDenyRequestId = null;
+    }
+
+    // Set up the deny confirmation button
+    document.getElementById('denyReasonConfirm').onclick = function() {
+      if (pendingDenyRequestId) {
+        const requestId = pendingDenyRequestId; // Capture before closing modal
+        const reason = document.getElementById('denyReasonText').value.trim();
+        closeDenyReasonModal(); // This sets pendingDenyRequestId to null
+        executeDenyRequest(requestId, reason); // Use the captured value
+      }
+    };
+
+    // Deny a session join request - opens the modal
+    function denyRequest(requestId) {
+      if (isOperationInProgress) return;
+      openDenyReasonModal(requestId);
+    }
+
+    // Actually execute the deny request
+    async function executeDenyRequest(requestId, reason) {
+      // Validate requestId before making the API call
+      if (!requestId || isNaN(parseInt(requestId, 10))) {
+        console.error('Invalid requestId:', requestId);
+        showToast('Invalid request ID. Please refresh and try again.', 'error');
+        return;
+      }
+
+      isOperationInProgress = true;
+      const acceptBtn = document.getElementById('acceptBtn');
+      const denyBtn = document.getElementById('denyBtn');
+      if (denyBtn) {
+        denyBtn.disabled = true;
+        denyBtn.textContent = 'Denying...';
+      }
+      if (acceptBtn) acceptBtn.disabled = true;
+
+      try {
+        const response = await fetch(`/api/session-requests/${requestId}/deny`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ reason: reason || '' })
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          showToast(data.message || 'Request denied', 'success');
+
+          // Update the message in local state
+          if (selectedMessage) {
+            selectedMessage.requestStatus = 'denied';
+          }
+
+          // Refresh inbox to get updated data
+          await fetchInboxMessages();
+          renderMessageList();
+
+          // Update the actions display
+          if (selectedMessage) {
+            openMessage(selectedMessage.id);
+          }
+        } else {
+          showToast(data.message || 'Failed to deny request', 'error');
+          if (denyBtn) {
+            denyBtn.disabled = false;
+            denyBtn.textContent = '✗ Deny Request';
+          }
+          if (acceptBtn) acceptBtn.disabled = false;
+        }
+      } catch (error) {
+        console.error('Error denying request:', error);
+        showToast('Failed to deny request', 'error');
+        if (denyBtn) {
+          denyBtn.disabled = false;
+          denyBtn.textContent = '✗ Deny Request';
+        }
+        if (acceptBtn) acceptBtn.disabled = false;
+      } finally {
+        isOperationInProgress = false;
       }
     }
 

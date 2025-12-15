@@ -29,6 +29,8 @@ router.get('/api/search', searchController.search);
 router.post('/api/sessions', sessionController.createSession);
 router.get('/api/sessions/:id', searchController.getSessionById);
 router.delete('/api/sessions/:id', sessionController.deleteSession);
+router.get('/api/sessions/:id/enrollments', sessionController.getSessionEnrollments);
+router.delete('/api/sessions/:id/students/:studentId', sessionController.removeStudentFromSession);
 
 // Dashboard routes
 router.get('/api/dashboard/student', dashboardController.getStudentDashboard);
@@ -46,8 +48,11 @@ router.get('/api/tutor/application-status', tutorController.getApplicationStatus
 router.post('/api/tutors/courses', tutorController.addTutorCourse);
 router.delete('/api/tutors/courses/:courseId', tutorController.removeTutorCourse);
 
-// Message/Request routes
+// Session join request routes
 router.post('/api/session-requests', messageController.sendSessionRequest);
+router.post('/api/session-requests/:id/accept', messageController.acceptSessionRequest);
+router.post('/api/session-requests/:id/deny', messageController.denySessionRequest);
+router.get('/api/sessions/:sessionId/request-status', messageController.getSessionRequestStatus);
 
 // Inbox/Message routes
 router.get('/api/messages/inbox', messageController.getInboxMessages);

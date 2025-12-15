@@ -194,6 +194,7 @@ const getSessionById = async (req, res) => {
         s.location_details,
         s.status,
         s.created_at,
+        
         u.first_name as tutor_first_name,
         u.last_name as tutor_last_name,
         GROUP_CONCAT(DISTINCT CONCAT(d.code, ' ', c.course_number) SEPARATOR ', ') as course_names,
@@ -286,8 +287,238 @@ const deleteSession = async (req, res) => {
   }
 };
 
+/**
+ * Get enrollments for a session (only accessible by the tutor who owns it)
+ */
+const getSessionEnrollments = async (req, res) => {
+  const userId = req.session?.userId;
+  const { id } = req.params;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    // Verify the session exists and belongs to this tutor
+    const [sessions] = await pool.query(
+      'SELECT session_id, tutor_id, title, capacity FROM sessions WHERE session_id = ?',
+      [id]
+    );
+
+    if (sessions.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Session not found'
+      });
+    }
+
+    if (sessions[0].tutor_id !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to view this session\'s enrollments'
+      });
+    }
+
+    // Get enrolled students
+    const [enrollments] = await pool.query(
+      `SELECT
+        u.user_id,
+        CONCAT(u.first_name, ' ', u.last_name) AS student_name,
+        u.email,
+        sa.enrolled_at
+      FROM session_attendees sa
+      INNER JOIN users u ON sa.user_id = u.user_id
+      WHERE sa.session_id = ?
+      ORDER BY sa.enrolled_at ASC`,
+      [id]
+    );
+
+    // Get pending requests
+    const [pendingRequests] = await pool.query(
+      `SELECT
+        sjr.request_id,
+        u.user_id,
+        CONCAT(u.first_name, ' ', u.last_name) AS student_name,
+        u.email,
+        sjr.created_at,
+        sjr.status
+      FROM session_join_requests sjr
+      INNER JOIN users u ON sjr.requester_user_id = u.user_id
+      WHERE sjr.session_id = ? AND sjr.status = 'pending'
+      ORDER BY sjr.created_at ASC`,
+      [id]
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        sessionId: sessions[0].session_id,
+        sessionTitle: sessions[0].title,
+        capacity: sessions[0].capacity,
+        enrolledCount: enrollments.length,
+        enrollments: enrollments,
+        pendingRequests: pendingRequests
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching session enrollments:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch session enrollments'
+    });
+  }
+};
+
+/**
+ * Remove a student from a session
+ * - Removes student from session_attendees
+ * - Updates session_join_requests status
+ * - Sends automated message to student notifying them of the removal
+ */
+const removeStudentFromSession = async (req, res) => {
+  const userId = req.session?.userId;
+  const { id, studentId } = req.params;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    // Verify the session exists and belongs to this tutor, get session details
+    const [sessions] = await pool.query(
+      `SELECT s.session_id, s.tutor_id, s.title, s.start_time, s.location_details
+       FROM sessions s WHERE s.session_id = ?`,
+      [id]
+    );
+
+    if (sessions.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Session not found'
+      });
+    }
+
+    const session = sessions[0];
+
+    if (session.tutor_id !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to modify this session'
+      });
+    }
+
+    // Verify the student exists and get their info
+    const [students] = await pool.query(
+      'SELECT user_id, first_name, last_name FROM users WHERE user_id = ?',
+      [studentId]
+    );
+
+    if (students.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Student not found'
+      });
+    }
+
+    const student = students[0];
+
+    // Remove the student from session_attendees
+    const [result] = await pool.query(
+      'DELETE FROM session_attendees WHERE session_id = ? AND user_id = ?',
+      [id, studentId]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Student not found in this session'
+      });
+    }
+
+    // Also update the session_join_requests status if exists
+    await pool.query(
+      `UPDATE session_join_requests
+       SET status = 'denied', responded_at = CURRENT_TIMESTAMP
+       WHERE session_id = ? AND requester_user_id = ? AND status = 'accepted'`,
+      [id, studentId]
+    );
+
+    // Get tutor's name for the notification message
+    const [tutors] = await pool.query(
+      'SELECT first_name, last_name FROM users WHERE user_id = ?',
+      [userId]
+    );
+    const tutorName = tutors.length > 0 ? `${tutors[0].first_name} ${tutors[0].last_name}` : 'The tutor';
+
+    // Format the session date/time for the message
+    const sessionDate = new Date(session.start_time);
+    const formattedDate = sessionDate.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+    const formattedTime = sessionDate.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+
+    // Create notification message to student
+    const messageSubject = `Session Update: ${session.title}`;
+    let messageContent = `You have been removed from the session "${session.title}".\n\n`;
+    messageContent += `📅 Date: ${formattedDate}\n`;
+    messageContent += `🕐 Time: ${formattedTime}\n`;
+    messageContent += `📍 Location: ${session.location_details || 'TBD'}\n\n`;
+    messageContent += `If you have any questions about this change, please contact ${tutorName}.\n\n`;
+    messageContent += `Feel free to browse other available sessions on the platform.`;
+
+    // Insert the notification message
+    const [msgResult] = await pool.query(
+      `INSERT INTO messages (sender_id, receiver_id, subject, message_type, message_content)
+       VALUES (?, ?, ?, 'normal', ?)`,
+      [userId, studentId, messageSubject, messageContent]
+    );
+
+    const messageId = msgResult.insertId;
+
+    // Insert into user_messages for sender (sent folder)
+    await pool.query(
+      `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'sent', 1)`,
+      [userId, messageId]
+    );
+
+    // Insert into user_messages for receiver (inbox folder)
+    await pool.query(
+      `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'inbox', 0)`,
+      [studentId, messageId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: `${student.first_name} ${student.last_name} has been removed from the session and notified`
+    });
+
+  } catch (error) {
+    console.error('Error removing student from session:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to remove student from session'
+    });
+  }
+};
+
 module.exports = {
   createSession,
   getSessionById,
-  deleteSession
+  deleteSession,
+  getSessionEnrollments,
+  removeStudentFromSession
 };
