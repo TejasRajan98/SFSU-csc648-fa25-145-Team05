@@ -81,9 +81,41 @@ async function saveCourse() {
   const courseCode = document.getElementById('courseCode').value;
   const credits = document.getElementById('courseCredits').value;
   const instructor = document.getElementById('instructorName').value;
-  const schedule = document.getElementById('courseSchedule').value;
+  let schedule = document.getElementById('courseSchedule').value;
   const termLabel = document.getElementById('termLabel').value;
   const status = document.getElementById('courseStatus').value;
+
+  // Build schedule from checkboxes and times if not manually entered
+  if (!schedule) {
+    const selectedDays = Array.from(document.querySelectorAll('input[name="courseDays"]:checked'))
+      .map(cb => cb.value)
+      .join('');
+    const startTime = document.getElementById('courseStartTime').value;
+    const endTime = document.getElementById('courseEndTime').value;
+
+    if (selectedDays && startTime && endTime) {
+      schedule = `${selectedDays} ${startTime}-${endTime}`;
+    }
+  }
+
+    // Validate schedule format if provided
+    if (schedule) {
+      const schedulePattern = /^[MTWRFSU]+\s+\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/i;
+      if (!schedulePattern.test(schedule)) {
+        showMessage('Invalid schedule format. Use format like "MWF 10:00-11:00" or "TR 14:00-15:30"', true);
+        return;
+      }
+      
+      // Validate time logic
+      const [, days, startHour, startMin, dash, endHour, endMin] = schedule.match(/([MTWRFSU]+)\s+(\d{1,2}):(\d{2})(\s*-\s*)(\d{1,2}):(\d{2})/i);
+      const startMinutes = parseInt(startHour) * 60 + parseInt(startMin);
+      const endMinutes = parseInt(endHour) * 60 + parseInt(endMin);
+      
+      if (endMinutes <= startMinutes) {
+        showMessage('End time must be after start time', true);
+        return;
+      }
+    }
 
   // Validate required fields
   if (!courseName || !courseCode) {
