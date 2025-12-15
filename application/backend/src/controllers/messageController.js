@@ -2,7 +2,7 @@ const { pool } = require('../config/db');
 
 /**
  * Send a session join request to a tutor
- * Creates a message in the messages table from the student to the tutor
+ * Creates a message with message_type='session_join_request' and a session_join_requests record
  */
 const sendSessionRequest = async (req, res) => {
   // Check if user is logged in
@@ -27,13 +27,11 @@ const sendSessionRequest = async (req, res) => {
   try {
     // Verify the session exists and get its details
     const [sessions] = await pool.query(
-      `SELECT s.session_id, s.tutor_id, s.start_time, s.session_type,
-              sub.name as subject_name
+      `SELECT s.session_id, s.tutor_id, s.title, s.start_time, s.end_time,
+              s.session_type, s.capacity, s.location_details,
+              (SELECT COUNT(*) FROM session_attendees WHERE session_id = s.session_id) as enrolled_count
        FROM sessions s
-       LEFT JOIN tutor_subjects ts ON s.tutor_id = ts.tutor_user_id
-       LEFT JOIN subjects sub ON ts.subject_id = sub.subject_id
-       WHERE s.session_id = ?
-       LIMIT 1`,
+       WHERE s.session_id = ?`,
       [sessionId]
     );
 
@@ -59,6 +57,54 @@ const sendSessionRequest = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'You cannot request to join your own session'
+      });
+    }
+
+    // Check if session is full
+    if (session.enrolled_count >= session.capacity) {
+      return res.status(400).json({
+        success: false,
+        message: 'This session is already full'
+      });
+    }
+
+    // Check if student already has a pending or accepted request for this session
+    const [existingRequests] = await pool.query(
+      `SELECT status FROM session_join_requests
+       WHERE session_id = ? AND requester_user_id = ?`,
+      [sessionId, studentId]
+    );
+
+    if (existingRequests.length > 0) {
+      const existingStatus = existingRequests[0].status;
+      if (existingStatus === 'pending') {
+        return res.status(400).json({
+          success: false,
+          message: 'You already have a pending request for this session'
+        });
+      } else if (existingStatus === 'accepted') {
+        return res.status(400).json({
+          success: false,
+          message: 'You are already enrolled in this session'
+        });
+      }
+      // If denied, allow them to request again - delete old request
+      await pool.query(
+        `DELETE FROM session_join_requests WHERE session_id = ? AND requester_user_id = ?`,
+        [sessionId, studentId]
+      );
+    }
+
+    // Check if student is already enrolled
+    const [existingEnrollment] = await pool.query(
+      `SELECT 1 FROM session_attendees WHERE session_id = ? AND user_id = ?`,
+      [sessionId, studentId]
+    );
+
+    if (existingEnrollment.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'You are already enrolled in this session'
       });
     }
 
@@ -91,26 +137,27 @@ const sendSessionRequest = async (req, res) => {
       hour12: true
     });
 
-    // Build the message content
+    // Build the message content with structured format
     const sessionType = session.session_type === 'one_on_one' ? 'One-on-One' : 'Group';
-    const subjectName = session.subject_name || 'Tutoring';
+    const sessionTitle = session.title || 'Tutoring Session';
 
     // Create subject line for session request
-    const messageSubject = `Session Request - ${subjectName} (${formattedDate})`;
+    const messageSubject = `Session Request: ${sessionTitle}`;
 
-    let messageContent = `${studentName} would like to join your ${sessionType} session.\n\n`;
-    messageContent += `Session: ${subjectName}\n`;
-    messageContent += `Date: ${formattedDate}\n`;
-    messageContent += `Time: ${formattedTime}\n`;
+    let messageContent = `📚 Session Request: ${sessionTitle}\n`;
+    messageContent += `📅 ${formattedDate} at ${formattedTime}\n`;
+    messageContent += `📍 ${session.location_details || 'Location TBD'}\n`;
+    messageContent += `👥 Type: ${sessionType}\n\n`;
+    messageContent += `${studentName} would like to join this session.`;
 
     if (message && message.trim()) {
-      messageContent += `\nMessage from student:\n"${message.trim()}"`;
+      messageContent += `\n\n💬 Message from student:\n"${message.trim()}"`;
     }
 
-    // Insert the message into the messages table
+    // Insert the message into the messages table with message_type = 'session_join_request'
     const [result] = await pool.query(
-      `INSERT INTO messages (sender_id, receiver_id, subject, message_content)
-       VALUES (?, ?, ?, ?)`,
+      `INSERT INTO messages (sender_id, receiver_id, subject, message_type, message_content)
+       VALUES (?, ?, ?, 'session_join_request', ?)`,
       [studentId, tutorId, messageSubject, messageContent]
     );
 
@@ -130,6 +177,13 @@ const sendSessionRequest = async (req, res) => {
       [tutorId, messageId]
     );
 
+    // Insert into session_join_requests table
+    await pool.query(
+      `INSERT INTO session_join_requests (session_id, requester_user_id, tutor_user_id, message_id, status)
+       VALUES (?, ?, ?, ?, 'pending')`,
+      [sessionId, studentId, tutorId, messageId]
+    );
+
     return res.status(201).json({
       success: true,
       message: 'Your request has been sent to the tutor',
@@ -147,6 +201,7 @@ const sendSessionRequest = async (req, res) => {
 
 /**
  * Get inbox messages (messages received by the current user)
+ * Includes message_type and session_join_request details for session requests
  */
 const getInboxMessages = async (req, res) => {
   if (!req.session.userId) {
@@ -166,12 +221,22 @@ const getInboxMessages = async (req, res) => {
         CONCAT(u.first_name, ' ', u.last_name) AS sender_name,
         u.email AS sender_email,
         m.subject,
+        m.message_type,
         m.message_content,
         m.time_sent,
-        um.is_read
+        um.is_read,
+        sjr.request_id,
+        sjr.session_id,
+        sjr.status AS request_status,
+        s.title AS session_title,
+        s.start_time AS session_start_time,
+        s.capacity AS session_capacity,
+        (SELECT COUNT(*) FROM session_attendees WHERE session_id = sjr.session_id) AS session_enrolled
       FROM user_messages um
       INNER JOIN messages m ON um.message_id = m.message_id
       INNER JOIN users u ON m.sender_id = u.user_id
+      LEFT JOIN session_join_requests sjr ON m.message_id = sjr.message_id
+      LEFT JOIN sessions s ON sjr.session_id = s.session_id
       WHERE um.user_id = ? AND um.folder = 'inbox'
       ORDER BY m.time_sent DESC`,
       [userId]
@@ -187,7 +252,16 @@ const getInboxMessages = async (req, res) => {
         subject: msg.subject || 'No Subject',
         body: msg.message_content,
         date: msg.time_sent,
-        unread: !msg.is_read
+        unread: !msg.is_read,
+        messageType: msg.message_type,
+        // Session request specific fields
+        requestId: msg.request_id || null,
+        sessionId: msg.session_id || null,
+        requestStatus: msg.request_status || null,
+        sessionTitle: msg.session_title || null,
+        sessionStartTime: msg.session_start_time || null,
+        sessionCapacity: msg.session_capacity || null,
+        sessionEnrolled: msg.session_enrolled || 0
       }))
     });
   } catch (error) {
@@ -1083,6 +1157,366 @@ const emptyTrash = async (req, res) => {
   }
 };
 
+/**
+ * Accept a session join request
+ * - Updates session_join_requests status to 'accepted'
+ * - Adds student to session_attendees
+ * - Sends acceptance message to student
+ */
+const acceptSessionRequest = async (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'You must be logged in'
+    });
+  }
+
+  const tutorId = req.session.userId;
+  const requestId = parseInt(req.params.id, 10);
+
+  if (isNaN(requestId)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid request ID'
+    });
+  }
+
+  try {
+    // Get the request details
+    const [requests] = await pool.query(
+      `SELECT sjr.*, s.title, s.capacity, s.start_time, s.location_details,
+              CONCAT(u.first_name, ' ', u.last_name) AS student_name,
+              u.user_id AS student_id,
+              (SELECT COUNT(*) FROM session_attendees WHERE session_id = sjr.session_id) AS enrolled_count
+       FROM session_join_requests sjr
+       INNER JOIN sessions s ON sjr.session_id = s.session_id
+       INNER JOIN users u ON sjr.requester_user_id = u.user_id
+       WHERE sjr.request_id = ?`,
+      [requestId]
+    );
+
+    if (requests.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Request not found'
+      });
+    }
+
+    const request = requests[0];
+
+    // Verify the current user is the tutor for this request
+    if (request.tutor_user_id !== tutorId) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to accept this request'
+      });
+    }
+
+    // Check if request is still pending
+    if (request.status !== 'pending') {
+      return res.status(400).json({
+        success: false,
+        message: `This request has already been ${request.status}`
+      });
+    }
+
+    // Check if session is full
+    if (request.enrolled_count >= request.capacity) {
+      return res.status(400).json({
+        success: false,
+        message: 'This session is already full. Cannot accept more students.'
+      });
+    }
+
+    // Check if student is already enrolled (edge case)
+    const [existingEnrollment] = await pool.query(
+      `SELECT 1 FROM session_attendees WHERE session_id = ? AND user_id = ?`,
+      [request.session_id, request.student_id]
+    );
+
+    if (existingEnrollment.length > 0) {
+      // Update request status anyway
+      await pool.query(
+        `UPDATE session_join_requests SET status = 'accepted', responded_at = CURRENT_TIMESTAMP
+         WHERE request_id = ?`,
+        [requestId]
+      );
+
+      return res.status(400).json({
+        success: false,
+        message: 'Student is already enrolled in this session'
+      });
+    }
+
+    // Update request status to 'accepted'
+    await pool.query(
+      `UPDATE session_join_requests SET status = 'accepted', responded_at = CURRENT_TIMESTAMP
+       WHERE request_id = ?`,
+      [requestId]
+    );
+
+    // Add student to session_attendees
+    await pool.query(
+      `INSERT INTO session_attendees (session_id, user_id) VALUES (?, ?)`,
+      [request.session_id, request.student_id]
+    );
+
+    // Format the session date/time for the response message
+    const sessionDate = new Date(request.start_time);
+    const formattedDate = sessionDate.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+    const formattedTime = sessionDate.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+
+    // Get tutor's name
+    const [tutors] = await pool.query(
+      'SELECT first_name, last_name FROM users WHERE user_id = ?',
+      [tutorId]
+    );
+    const tutorName = tutors.length > 0 ? `${tutors[0].first_name} ${tutors[0].last_name}` : 'Your tutor';
+
+    // Create acceptance message to student
+    const acceptSubject = `Request Accepted: ${request.title}`;
+    let acceptContent = `🎉 Great news! Your request to join "${request.title}" has been accepted!\n\n`;
+    acceptContent += `📅 Date: ${formattedDate}\n`;
+    acceptContent += `🕐 Time: ${formattedTime}\n`;
+    acceptContent += `📍 Location: ${request.location_details || 'TBD'}\n\n`;
+    acceptContent += `${tutorName} is looking forward to seeing you at the session!`;
+
+    // Insert the acceptance message
+    const [msgResult] = await pool.query(
+      `INSERT INTO messages (sender_id, receiver_id, subject, message_type, message_content)
+       VALUES (?, ?, ?, 'normal', ?)`,
+      [tutorId, request.student_id, acceptSubject, acceptContent]
+    );
+
+    const messageId = msgResult.insertId;
+
+    // Insert into user_messages for sender (sent folder)
+    await pool.query(
+      `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'sent', 1)`,
+      [tutorId, messageId]
+    );
+
+    // Insert into user_messages for receiver (inbox folder)
+    await pool.query(
+      `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'inbox', 0)`,
+      [request.student_id, messageId]
+    );
+
+    return res.json({
+      success: true,
+      message: `${request.student_name} has been enrolled in the session`
+    });
+
+  } catch (error) {
+    console.error('Error accepting session request:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to accept request. Please try again.'
+    });
+  }
+};
+
+/**
+ * Deny a session join request
+ * - Updates session_join_requests status to 'denied'
+ * - Sends denial message to student
+ */
+const denySessionRequest = async (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'You must be logged in'
+    });
+  }
+
+  const tutorId = req.session.userId;
+  const requestId = parseInt(req.params.id, 10);
+  const { reason } = req.body; // Optional reason for denial
+
+  if (isNaN(requestId)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid request ID'
+    });
+  }
+
+  try {
+    // Get the request details
+    const [requests] = await pool.query(
+      `SELECT sjr.*, s.title, s.start_time,
+              CONCAT(u.first_name, ' ', u.last_name) AS student_name,
+              u.user_id AS student_id
+       FROM session_join_requests sjr
+       INNER JOIN sessions s ON sjr.session_id = s.session_id
+       INNER JOIN users u ON sjr.requester_user_id = u.user_id
+       WHERE sjr.request_id = ?`,
+      [requestId]
+    );
+
+    if (requests.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Request not found'
+      });
+    }
+
+    const request = requests[0];
+
+    // Verify the current user is the tutor for this request
+    if (request.tutor_user_id !== tutorId) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to deny this request'
+      });
+    }
+
+    // Check if request is still pending
+    if (request.status !== 'pending') {
+      return res.status(400).json({
+        success: false,
+        message: `This request has already been ${request.status}`
+      });
+    }
+
+    // Update request status to 'denied'
+    await pool.query(
+      `UPDATE session_join_requests SET status = 'denied', responded_at = CURRENT_TIMESTAMP
+       WHERE request_id = ?`,
+      [requestId]
+    );
+
+    // Get tutor's name
+    const [tutors] = await pool.query(
+      'SELECT first_name, last_name FROM users WHERE user_id = ?',
+      [tutorId]
+    );
+    const tutorName = tutors.length > 0 ? `${tutors[0].first_name} ${tutors[0].last_name}` : 'The tutor';
+
+    // Create denial message to student
+    const denySubject = `Request Update: ${request.title}`;
+    let denyContent = `Unfortunately, your request to join "${request.title}" was not accepted.\n\n`;
+
+    if (reason && reason.trim()) {
+      denyContent += `💬 Message from tutor:\n"${reason.trim()}"\n\n`;
+    }
+
+    denyContent += `Don't be discouraged! Feel free to browse other available sessions or try again later.`;
+
+    // Insert the denial message
+    const [msgResult] = await pool.query(
+      `INSERT INTO messages (sender_id, receiver_id, subject, message_type, message_content)
+       VALUES (?, ?, ?, 'normal', ?)`,
+      [tutorId, request.student_id, denySubject, denyContent]
+    );
+
+    const messageId = msgResult.insertId;
+
+    // Insert into user_messages for sender (sent folder)
+    await pool.query(
+      `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'sent', 1)`,
+      [tutorId, messageId]
+    );
+
+    // Insert into user_messages for receiver (inbox folder)
+    await pool.query(
+      `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'inbox', 0)`,
+      [request.student_id, messageId]
+    );
+
+    return res.json({
+      success: true,
+      message: `Request from ${request.student_name} has been denied`
+    });
+
+  } catch (error) {
+    console.error('Error denying session request:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to deny request. Please try again.'
+    });
+  }
+};
+
+/**
+ * Get session request status for a student
+ * Used to check if a student already has a pending/accepted request for a session
+ */
+const getSessionRequestStatus = async (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'You must be logged in'
+    });
+  }
+
+  const studentId = req.session.userId;
+  const sessionId = parseInt(req.params.sessionId, 10);
+
+  if (isNaN(sessionId)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid session ID'
+    });
+  }
+
+  try {
+    // Check for existing request
+    const [requests] = await pool.query(
+      `SELECT status FROM session_join_requests
+       WHERE session_id = ? AND requester_user_id = ?`,
+      [sessionId, studentId]
+    );
+
+    // Check if already enrolled
+    const [enrollment] = await pool.query(
+      `SELECT 1 FROM session_attendees WHERE session_id = ? AND user_id = ?`,
+      [sessionId, studentId]
+    );
+
+    if (enrollment.length > 0) {
+      return res.json({
+        success: true,
+        status: 'enrolled',
+        message: 'You are already enrolled in this session'
+      });
+    }
+
+    if (requests.length > 0) {
+      return res.json({
+        success: true,
+        status: requests[0].status,
+        message: requests[0].status === 'pending'
+          ? 'Your request is pending approval'
+          : requests[0].status === 'accepted'
+            ? 'Your request was accepted'
+            : 'Your previous request was denied - you can request again'
+      });
+    }
+
+    return res.json({
+      success: true,
+      status: null,
+      message: 'No existing request for this session'
+    });
+
+  } catch (error) {
+    console.error('Error checking session request status:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to check request status'
+    });
+  }
+};
+
 module.exports = {
   sendSessionRequest,
   getInboxMessages,
@@ -1099,5 +1533,8 @@ module.exports = {
   searchUsers,
   deleteMessage,
   restoreFromTrash,
-  emptyTrash
+  emptyTrash,
+  acceptSessionRequest,
+  denySessionRequest,
+  getSessionRequestStatus
 };

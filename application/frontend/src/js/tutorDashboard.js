@@ -4,6 +4,9 @@
 
 const API_BASE_URL = window.location.origin;
 
+// Store tutor's courses for session creation
+let tutorCourses = [];
+
 // Helper function to show messages
 function showMessage(message, isError = false) {
   const errorElement = document.getElementById('error-message');
@@ -116,6 +119,8 @@ function populateDashboard(data) {
 
   // Store profile data for editing
   currentProfile = profile;
+  // Store courses for session creation dropdown
+  tutorCourses = courses;
 
   // Update profile header
   const nameElement = document.querySelector('.profile-info h1');
@@ -271,13 +276,13 @@ function populateSessions(sessions) {
 
   sessionsGrid.innerHTML = sessions.map(session => {
     const isCompleted = session.status === 'over';
-    const primaryBtnText = isCompleted ? 'View Summary' : 'Manage Session';
+    const primaryBtnText = 'Remove Session';
     const secondaryBtnText = isCompleted ? 'View Feedback' : 'View Enrollments';
 
     return `
     <div class="session-card">
       <div class="session-header">
-        <h3>${session.sessionType === 'one_on_one' ? 'One-on-One' : 'Group'} Session</h3>
+        <h3>${escapeHtml(session.title || 'Tutoring Session')}</h3>
         <span class="session-status ${getStatusClass(session.status)}">${getStatusText(session.status)}</span>
       </div>
       <div class="session-info">
@@ -299,7 +304,7 @@ function populateSessions(sessions) {
         </div>
       </div>
       <div class="session-actions">
-        <button class="btn btn-primary" onclick="manageSession(${session.sessionId})">${primaryBtnText}</button>
+        <button class="btn btn-primary" onclick="removeSession(${session.sessionId})">${primaryBtnText}</button>
         <button class="btn btn-secondary" onclick="viewEnrollments(${session.sessionId})">${secondaryBtnText}</button>
       </div>
     </div>
@@ -332,12 +337,240 @@ function editCourse(courseId) {
   console.log('Edit course:', courseId);
 }
 
-function manageSession(sessionId) {
-  console.log('Manage session:', sessionId);
+async function removeSession(sessionId) {
+  const confirmed = await showConfirm(
+    'Are you sure you want to remove this session? This will also remove all enrollments. This action cannot be undone.',
+    'Remove Session'
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${sessionId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage('Session removed successfully!', false);
+      loadTutorDashboard();
+    } else {
+      showMessage('Failed to remove session: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error removing session:', error);
+    showMessage('Failed to remove session. Please try again.', true);
+  }
 }
 
-function viewEnrollments(sessionId) {
-  console.log('View enrollments for session:', sessionId);
+let currentEnrollmentSessionId = null;
+
+async function viewEnrollments(sessionId) {
+  currentEnrollmentSessionId = sessionId;
+  document.getElementById('enrollmentsModal').style.display = 'flex';
+  document.getElementById('enrollmentsModalBody').innerHTML = '<div class="loading-state">Loading enrollments...</div>';
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${sessionId}/enrollments`, {
+      credentials: 'include'
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      renderEnrollments(result.data);
+    } else {
+      document.getElementById('enrollmentsModalBody').innerHTML = `
+        <div class="empty-enrollment">Failed to load enrollments: ${result.message || 'Unknown error'}</div>
+      `;
+    }
+  } catch (error) {
+    console.error('Error fetching enrollments:', error);
+    document.getElementById('enrollmentsModalBody').innerHTML = `
+      <div class="empty-enrollment">Failed to load enrollments. Please try again.</div>
+    `;
+  }
+}
+
+function renderEnrollments(data) {
+  document.getElementById('enrollmentsModalTitle').textContent = data.sessionTitle || 'Session Enrollments';
+
+  const fillPercent = Math.min((data.enrolledCount / data.capacity) * 100, 100);
+  const isFull = data.enrolledCount >= data.capacity;
+
+  let html = `
+    <div class="capacity-info">
+      <span><strong>Capacity:</strong> ${data.enrolledCount} / ${data.capacity} students</span>
+      <div class="capacity-bar">
+        <div class="capacity-fill ${isFull ? 'full' : ''}" style="width: ${fillPercent}%"></div>
+      </div>
+    </div>
+  `;
+
+  // Enrolled Students Section
+  html += `
+    <div class="enrollment-section">
+      <h3>Enrolled Students <span class="enrollment-count">${data.enrolledCount}</span></h3>
+  `;
+
+  if (data.enrollments.length > 0) {
+    html += '<div class="enrollment-list">';
+    data.enrollments.forEach(student => {
+      const enrolledDate = new Date(student.enrolled_at).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      html += `
+        <div class="enrollment-item">
+          <div class="enrollment-info">
+            <span class="enrollment-name">${escapeHtml(student.student_name)}</span>
+            <span class="enrollment-email">${escapeHtml(student.email)}</span>
+            <span class="enrollment-date">Enrolled: ${enrolledDate}</span>
+          </div>
+          <div class="enrollment-actions">
+            <button class="enrollment-btn remove" onclick="removeStudent(${currentEnrollmentSessionId}, ${student.user_id}, '${escapeHtml(student.student_name)}')">
+              Remove
+            </button>
+          </div>
+        </div>
+      `;
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="enrollment-list"><div class="empty-enrollment">No students enrolled yet</div></div>';
+  }
+
+  html += '</div>';
+
+  // Pending Requests Section
+  if (data.pendingRequests.length > 0) {
+    html += `
+      <div class="enrollment-section">
+        <h3>Pending Requests <span class="enrollment-count" style="background: #fef3c7; color: #92400e;">${data.pendingRequests.length}</span></h3>
+        <div class="enrollment-list">
+    `;
+
+    data.pendingRequests.forEach(request => {
+      const requestDate = new Date(request.created_at).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      html += `
+        <div class="enrollment-item">
+          <div class="enrollment-info">
+            <span class="enrollment-name">${escapeHtml(request.student_name)}</span>
+            <span class="enrollment-email">${escapeHtml(request.email)}</span>
+            <span class="enrollment-date">Requested: ${requestDate}</span>
+          </div>
+          <div class="enrollment-actions">
+            <button class="enrollment-btn accept" onclick="acceptRequestFromModal(${request.request_id})">
+              Accept
+            </button>
+            <button class="enrollment-btn deny" onclick="denyRequestFromModal(${request.request_id})">
+              Deny
+            </button>
+          </div>
+        </div>
+      `;
+    });
+
+    html += '</div></div>';
+  }
+
+  document.getElementById('enrollmentsModalBody').innerHTML = html;
+}
+
+function closeEnrollmentsModal() {
+  document.getElementById('enrollmentsModal').style.display = 'none';
+  currentEnrollmentSessionId = null;
+}
+
+async function removeStudent(sessionId, studentId, studentName) {
+  const confirmed = await showConfirm(
+    `Are you sure you want to remove ${studentName} from this session?`,
+    'Remove Student'
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${sessionId}/students/${studentId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage('Student removed successfully!', false);
+      viewEnrollments(sessionId); // Refresh the modal
+      loadTutorDashboard(); // Refresh dashboard counts
+    } else {
+      showMessage('Failed to remove student: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error removing student:', error);
+    showMessage('Failed to remove student. Please try again.', true);
+  }
+}
+
+async function acceptRequestFromModal(requestId) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/session-requests/${requestId}/accept`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage(result.message || 'Request accepted!', false);
+      if (currentEnrollmentSessionId) {
+        viewEnrollments(currentEnrollmentSessionId); // Refresh the modal
+      }
+      loadTutorDashboard(); // Refresh dashboard counts
+    } else {
+      showMessage('Failed to accept request: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error accepting request:', error);
+    showMessage('Failed to accept request. Please try again.', true);
+  }
+}
+
+async function denyRequestFromModal(requestId) {
+  // Use showPrompt if available, otherwise simple handling
+  const reason = window.prompt('Optional: Enter a reason for denying this request (or leave blank):');
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/session-requests/${requestId}/deny`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ reason: reason || '' })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage(result.message || 'Request denied', false);
+      if (currentEnrollmentSessionId) {
+        viewEnrollments(currentEnrollmentSessionId); // Refresh the modal
+      }
+      loadTutorDashboard(); // Refresh dashboard counts
+    } else {
+      showMessage('Failed to deny request: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error denying request:', error);
+    showMessage('Failed to deny request. Please try again.', true);
+  }
 }
 
 // Load dashboard when page loads
@@ -509,4 +742,188 @@ async function editCourse(courseId) {
   console.log('Edit course:', courseId);
   openManageCourseModal();
   // You can add logic here to fetch and populate the form with existing course data
+}
+
+
+// ========== SESSION CREATION FUNCTIONS ==========
+
+// Open the create session modal
+function openCreateSessionModal() {
+  // Populate course checkboxes
+  const courseContainer = document.getElementById('sessionCourses');
+  courseContainer.innerHTML = '';
+
+  if (tutorCourses.length === 0) {
+    showMessage('Please add at least one course before creating a session.', true);
+    return;
+  }
+
+  tutorCourses.forEach(course => {
+    const checkboxWrapper = document.createElement('div');
+    checkboxWrapper.style.display = 'flex';
+    checkboxWrapper.style.alignItems = 'center';
+    checkboxWrapper.style.padding = '0.5rem 0';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.id = `course_${course.courseId}`;
+    checkbox.value = course.courseId;
+    checkbox.className = 'course-checkbox';
+    checkbox.style.width = '18px';
+    checkbox.style.height = '18px';
+    checkbox.style.marginRight = '0.75rem';
+    checkbox.style.cursor = 'pointer';
+    checkbox.style.flexShrink = '0';
+
+    const label = document.createElement('label');
+    label.htmlFor = `course_${course.courseId}`;
+    label.textContent = course.code;
+    label.style.cursor = 'pointer';
+    label.style.fontSize = '0.95rem';
+
+    checkboxWrapper.appendChild(checkbox);
+    checkboxWrapper.appendChild(label);
+    courseContainer.appendChild(checkboxWrapper);
+  });
+
+  // Set minimum date to today
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('sessionDate').min = today;
+  document.getElementById('sessionDate').value = '';
+
+  // Reset form
+  document.getElementById('sessionForm').reset();
+  document.getElementById('sessionCapacity').value = 1;
+
+  // Re-populate checkboxes after reset (since reset clears them)
+  tutorCourses.forEach(course => {
+    const checkbox = document.getElementById(`course_${course.courseId}`);
+    if (checkbox) checkbox.checked = false;
+  });
+
+  // Show modal
+  document.getElementById('createSessionModal').style.display = 'flex';
+}
+
+// Close the create session modal
+function closeSessionModal() {
+  document.getElementById('createSessionModal').style.display = 'none';
+  document.getElementById('sessionForm').reset();
+}
+
+// Handle session type change - auto-adjust capacity
+function handleSessionTypeChange() {
+  const sessionType = document.getElementById('sessionType').value;
+  const capacityInput = document.getElementById('sessionCapacity');
+
+  if (sessionType === 'one_on_one') {
+    capacityInput.value = 1;
+    capacityInput.max = 1;
+    capacityInput.disabled = true;
+  } else {
+    capacityInput.value = 5;
+    capacityInput.max = 50;
+    capacityInput.disabled = false;
+  }
+}
+
+// Create a new session
+async function createSession() {
+  const sessionTitle = document.getElementById('sessionTitle').value;
+  const sessionType = document.getElementById('sessionType').value;
+
+  // Collect checked courses
+  const checkboxes = document.querySelectorAll('.course-checkbox:checked');
+  const courseIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+  const sessionDate = document.getElementById('sessionDate').value;
+  const startTime = document.getElementById('sessionStartTime').value;
+  const endTime = document.getElementById('sessionEndTime').value;
+  const capacity = document.getElementById('sessionCapacity').value;
+  const location = document.getElementById('sessionLocation').value;
+
+  // Validate required fields
+  if (!sessionTitle.trim()) {
+    showMessage('Please enter a title for this session.', true);
+    return;
+  }
+
+  if (courseIds.length === 0) {
+    showMessage('Please select at least one course for this session.', true);
+    return;
+  }
+
+  if (!sessionDate) {
+    showMessage('Please select a date for this session.', true);
+    return;
+  }
+
+  if (!startTime || !endTime) {
+    showMessage('Please select start and end times.', true);
+    return;
+  }
+
+  if (!location.trim()) {
+    showMessage('Please enter a location for this session.', true);
+    return;
+  }
+
+  // Validate end time is after start time
+  if (endTime <= startTime) {
+    showMessage('End time must be after start time.', true);
+    return;
+  }
+
+  // Create datetime strings
+  const startDateTime = `${sessionDate}T${startTime}:00`;
+  const endDateTime = `${sessionDate}T${endTime}:00`;
+
+  // Validate session is in the future
+  const now = new Date();
+  const sessionStart = new Date(startDateTime);
+  if (sessionStart <= now) {
+    showMessage('Session must be scheduled in the future.', true);
+    return;
+  }
+
+  // Disable button while saving
+  const createBtn = document.getElementById('createSessionBtn');
+  const originalText = createBtn.textContent;
+  createBtn.textContent = 'Creating...';
+  createBtn.disabled = true;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        title: sessionTitle.trim(),
+        sessionType: sessionType,
+        courseIds: courseIds,
+        startTime: startDateTime,
+        endTime: endDateTime,
+        capacity: parseInt(capacity),
+        locationDetails: location.trim()
+      })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage('Session created successfully!', false);
+      closeSessionModal();
+      loadTutorDashboard(); // Refresh the dashboard to show new session
+    } else {
+      showMessage('Failed to create session: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error creating session:', error);
+    showMessage('Failed to create session. Please try again.', true);
+  } finally {
+    createBtn.textContent = originalText;
+    createBtn.disabled = false;
+  }
 }

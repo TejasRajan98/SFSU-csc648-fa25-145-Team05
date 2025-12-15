@@ -644,7 +644,7 @@
             border-radius: 12px;
             width: 90%;
             max-width: 600px;
-            max-height: 90vh;
+            max-height: 80vh;
             overflow-y: auto;
         }
 
@@ -988,7 +988,7 @@
 
         <div class="section-header">
             <h2>My Posted Sessions</h2>
-            <a href="#" class="view-all-link">Create New Session</a>
+            <a href="javascript:void(0)" class="view-all-link" onclick="openCreateSessionModal()">Create New Session</a>
         </div>
 
         <div class="sessions-grid">
@@ -1325,15 +1325,223 @@
                     <div class="form-group">
                         <label for="editBio">About Me (shown on your profile)</label>
                         <textarea id="editBio" rows="6" placeholder="Tell students about your teaching experience, expertise, and approach..." maxlength="1000"></textarea>
+    <!-- Create Session Modal -->
+    <div id="createSessionModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create New Session</h2>
+                <button class="close-btn" onclick="closeSessionModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="sessionForm">
+                    <div class="form-group">
+                        <label for="sessionTitle">Session Title</label>
+                        <input type="text" id="sessionTitle" placeholder="e.g., Midterm Review, Chapter 5 Help Session" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sessionType">Session Type</label>
+                        <select id="sessionType" onchange="handleSessionTypeChange()" required>
+                            <option value="one_on_one">One-on-One</option>
+                            <option value="open">Open (Group)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Courses (select one or more)</label>
+                        <div id="sessionCourses" style="max-height: 200px; overflow-y: auto; border: 2px solid #e5e7eb; border-radius: 6px; padding: 0.75rem; background: white;">
+                        </div>
+                        <small style="color: #666; font-size: 0.85rem; margin-top: 0.25rem; display: block;">Check all courses this session will cover</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="sessionDate">Date</label>
+                        <input type="date" id="sessionDate" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="sessionStartTime">Start Time</label>
+                            <input type="time" id="sessionStartTime" required>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="sessionEndTime">End Time</label>
+                            <input type="time" id="sessionEndTime" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="sessionCapacity">Capacity (max students)</label>
+                        <input type="number" id="sessionCapacity" min="1" max="50" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sessionLocation">Location</label>
+                        <input type="text" id="sessionLocation" placeholder="e.g., Library Room 204 or Zoom link" required>
                     </div>
                 </form>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" onclick="closeProfileModal()">Cancel</button>
                 <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+                <button class="btn btn-secondary" onclick="closeSessionModal()">Cancel</button>
+                <button class="btn btn-primary" id="createSessionBtn" onclick="createSession()">Create Session</button>
             </div>
         </div>
     </div>
+
+    <!-- View Enrollments Modal -->
+    <div id="enrollmentsModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2 id="enrollmentsModalTitle">Session Enrollments</h2>
+                <button class="close-btn" onclick="closeEnrollmentsModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="enrollmentsModalBody">
+                <div class="loading-state">Loading enrollments...</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeEnrollmentsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Additional styles for session modal */
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 1rem;
+            background-color: white;
+        }
+        .form-row {
+            display: flex;
+            gap: 1rem;
+        }
+        @media (max-width: 480px) {
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+        }
+        /* Enrollment modal styles */
+        .enrollment-section {
+            margin-bottom: 1.5rem;
+        }
+        .enrollment-section h3 {
+            font-size: 1rem;
+            color: #333;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .enrollment-count {
+            background: #e8eefc;
+            color: #2f4ba5;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .enrollment-list {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .enrollment-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #e5e7eb;
+            background: white;
+        }
+        .enrollment-item:last-child {
+            border-bottom: none;
+        }
+        .enrollment-item:hover {
+            background: #f9fafb;
+        }
+        .enrollment-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .enrollment-name {
+            font-weight: 600;
+            color: #333;
+        }
+        .enrollment-email {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        .enrollment-date {
+            font-size: 0.8rem;
+            color: #999;
+        }
+        .enrollment-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .enrollment-btn {
+            padding: 0.4rem 0.75rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .enrollment-btn.remove {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .enrollment-btn.remove:hover {
+            background: #fecaca;
+        }
+        .enrollment-btn.accept {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .enrollment-btn.accept:hover {
+            background: #a7f3d0;
+        }
+        .enrollment-btn.deny {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .enrollment-btn.deny:hover {
+            background: #fecaca;
+        }
+        .empty-enrollment {
+            padding: 1.5rem;
+            text-align: center;
+            color: #999;
+            font-style: italic;
+        }
+        .capacity-info {
+            background: #f3f4f6;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .capacity-info strong {
+            color: #333;
+        }
+        .capacity-bar {
+            width: 100px;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .capacity-fill {
+            height: 100%;
+            background: #2f4ba5;
+            transition: width 0.3s;
+        }
+        .capacity-fill.full {
+            background: #ef4444;
+        }
+    </style>
 
 </body>
 </html>

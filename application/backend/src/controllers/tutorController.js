@@ -187,6 +187,29 @@ const addTutorCourse = async (req, res) => {
     // Parse course number (e.g., "CSC 415" -> "415")
     const courseNumber = code.split(' ')[1] || '000';
 
+    // Map department codes to full names
+    const departmentNames = {
+      'CSC': 'Computer Science',
+      'MATH': 'Mathematics',
+      'PHYS': 'Physics',
+      'CHEM': 'Chemistry',
+      'BIOL': 'Biology',
+      'ENG': 'Engineering',
+      'ECON': 'Economics',
+      'PSYC': 'Psychology',
+      'HIST': 'History',
+      'ENGL': 'English',
+      'ART': 'Art',
+      'MUS': 'Music',
+      'BUS': 'Business',
+      'ACCT': 'Accounting',
+      'FIN': 'Finance',
+      'MGMT': 'Management',
+      'MKTG': 'Marketing'
+    };
+
+    const departmentName = departmentNames[departmentCode] || departmentCode;
+
     // Get or create department
     let [departments] = await pool.query(
       'SELECT department_id FROM departments WHERE code = ?',
@@ -198,7 +221,7 @@ const addTutorCourse = async (req, res) => {
       // Create new department if it doesn't exist
       const [result] = await pool.query(
         'INSERT INTO departments (code, name) VALUES (?, ?)',
-        [departmentCode, departmentCode]
+        [departmentCode, departmentName]
       );
       departmentId = result.insertId;
     } else {
