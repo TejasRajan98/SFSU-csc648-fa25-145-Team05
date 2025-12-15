@@ -40,6 +40,14 @@ const register = async (req, res) => {
     });
   }
 
+  // Validate terms acceptance
+  if (!req.body.termsAccepted) {
+    return res.status(400).json({
+      success: false,
+      message: 'You must accept the terms and conditions to register'
+    });
+  }
+
   // All users register as students
   const role = 'Student';
 
