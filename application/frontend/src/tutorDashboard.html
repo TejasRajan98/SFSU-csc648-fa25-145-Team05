@@ -644,7 +644,7 @@
             border-radius: 12px;
             width: 90%;
             max-width: 600px;
-            max-height: 80vh;
+            max-height: 90vh;
             overflow-y: auto;
         }
 
@@ -837,7 +837,7 @@
         <div class="profile-header">
             <div class="profile-image-container">
                 <img src="public/edugator_logo_egg.png" alt="Tutor Profile" class="profile-image">
-                <button class="edit-profile-btn">Edit Profile</button>
+                <button class="edit-profile-btn" onclick="openEditProfileModal()">Edit Profile</button>
             </div>
             <div class="profile-info">
                 <div>
@@ -1156,11 +1156,13 @@
     </main>
 
     <script>
+        /*
         // Edit Profile Button
         document.querySelector('.edit-profile-btn').addEventListener('click', function() {
             console.log('Edit Profile clicked');
             // add edit profile logic here
         });
+        */
 
         // Course Actions
         document.querySelectorAll('.course-card .btn-primary').forEach(button => {
@@ -1292,9 +1294,7 @@
     <script src="js/tutorDashboard.js"></script>
 
 
-
-
-    <!-- TEST "MANAGE COURSES" button Modal -->
+    <!-- "MANAGE COURSES" button Modal -->
     <div id="manageCourseModal" class="modal" style="display: none;">
         <div class="modal-content">
         <div class="modal-header">
@@ -1327,6 +1327,40 @@
             <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
             <button class="btn btn-primary" onclick="saveCourse()">Save Course</button>
         </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="editProfileModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Profile</h2>
+                <button class="close-btn" onclick="closeProfileModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="profileForm">
+                    <div class="form-group">
+                        <label for="editFirstName">First Name</label>
+                        <input type="text" id="editFirstName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editLastName">Last Name</label>
+                        <input type="text" id="editLastName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDescription">Short Description (shown in Search Results)</label>
+                        <input type="text" id="editDescription" placeholder="e.g., Mathematics & Computer Science Tutor" maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="editBio">About Me (shown on your profile)</label>
+                        <textarea id="editBio" rows="6" placeholder="Tell students about your teaching experience, expertise, and approach..." maxlength="1000"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeProfileModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+            </div>
         </div>
     </div>
 
