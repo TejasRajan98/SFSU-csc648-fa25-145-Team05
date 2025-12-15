@@ -429,19 +429,20 @@ let currentProfile = null;
 
 // Open edit profile modal
 function openEditProfileModal() {
-    if (!currentProfile) {
-        showMessage('Profile data not loaded yet', true);
-        return;
-    }
+  if (!currentProfile) {
+      showMessage('Profile data not loaded yet', true);
+      return;
+  }
 
-    // Populate form with current data
-    document.getElementById('editFirstName').value = currentProfile.firstName || '';
-    document.getElementById('editLastName').value = currentProfile.lastName || '';
-    document.getElementById('editDescription').value = currentProfile.description || '';
-    document.getElementById('editBio').value = currentProfile.bio || '';
-    
-    // Show modal
-    document.getElementById('editProfileModal').style.display = 'flex';
+  // Populate form with current data
+  document.getElementById('editFirstName').value = currentProfile.firstName || '';
+  document.getElementById('editLastName').value = currentProfile.lastName || '';
+  document.getElementById('editYearsExperience').value = currentProfile.yearsExperience || 0;
+  document.getElementById('editDescription').value = currentProfile.description || '';
+  document.getElementById('editBio').value = currentProfile.bio || '';
+  
+  // Show modal
+  document.getElementById('editProfileModal').style.display = 'flex';
 }
 
 // Close profile modal
@@ -453,45 +454,53 @@ function closeProfileModal() {
 
 // Save profile changes
 async function saveProfile() {
-    const firstName = document.getElementById('editFirstName').value.trim();
-    const lastName = document.getElementById('editLastName').value.trim();
-    const description = document.getElementById('editDescription').value.trim();
-    const bio = document.getElementById('editBio').value.trim();
+  const firstName = document.getElementById('editFirstName').value.trim();
+  const lastName = document.getElementById('editLastName').value.trim();
+  const yearsExperience = document.getElementById('editYearsExperience').value;
+  const description = document.getElementById('editDescription').value.trim();
+  const bio = document.getElementById('editBio').value.trim();
 
-    // Validate required fields
-    if (!firstName || !lastName) {
-        showMessage('First name and last name are required', true);
-        return;
-    }
+  // Validate required fields
+  if (!firstName || !lastName) {
+      showMessage('First name and last name are required', true);
+      return;
+  }
 
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/tutors/profile`, {
-            method: 'PUT',
-            credentials: 'include',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                firstName,
-                lastName,
-                description: description || null,
-                bio: bio || null
-            })
-        });
+  // Validate years of experience
+  if (yearsExperience && (parseInt(yearsExperience) < 0 || parseInt(yearsExperience) > 50)) {
+      showMessage('Years of experience must be between 0 and 50', true);
+      return;
+  }
 
-        const result = await response.json();
+  try {
+      const response = await fetch(`${API_BASE_URL}/api/tutors/profile`, {
+          method: 'PUT',
+          credentials: 'include',
+          headers: {
+              'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+              firstName,
+              lastName,
+              yearsExperience: yearsExperience ? parseInt(yearsExperience) : 0,
+              description: description || null,
+              bio: bio || null
+          })
+      });
 
-        if (result.success) {
-            showMessage('Profile updated successfully!', false);
-            closeProfileModal();
-            loadTutorDashboard();
-        } else {
-            showMessage('Failed to update profile: ' + (result.message || 'Unknown error'), true);
-        }
-    } catch (error) {
-        console.error('Error updating profile:', error);
-        showMessage('Failed to update profile. Please try again.', true);
-    }
+      const result = await response.json();
+
+      if (result.success) {
+          showMessage('Profile updated successfully!', false);
+          closeProfileModal();
+          loadTutorDashboard();
+      } else {
+          showMessage('Failed to update profile: ' + (result.message || 'Unknown error'), true);
+      }
+  } catch (error) {
+      console.error('Error updating profile:', error);
+      showMessage('Failed to update profile. Please try again.', true);
+  }
 }
 
 // Update the editCourse function to open the modal with course data

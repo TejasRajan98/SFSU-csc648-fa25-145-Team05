@@ -569,7 +569,7 @@ const updateTutorProfile = async (req, res) => {
   }
 
   try {
-    const { firstName, lastName, description, bio } = req.body;
+    const { firstName, lastName, yearsExperience, description, bio } = req.body;
 
     // Validate required fields
     if (!firstName || !lastName) {
@@ -579,11 +579,30 @@ const updateTutorProfile = async (req, res) => {
       });
     }
 
+    // Validate years of experience if provided
+    if (yearsExperience !== null && yearsExperience !== undefined) {
+      const years = parseInt(yearsExperience);
+      if (isNaN(years) || years < 0 || years > 50) {
+        return res.status(400).json({
+          success: false,
+          message: 'Years of experience must be between 0 and 50'
+        });
+      }
+    }
+
     // Validate bio length
     if (bio && bio.length > 1000) {
       return res.status(400).json({
         success: false,
         message: 'Bio must be 1000 characters or less'
+      });
+    }
+
+    // Validate description length
+    if (description && description.length > 200) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be 200 characters or less'
       });
     }
 
@@ -603,9 +622,9 @@ const updateTutorProfile = async (req, res) => {
       // Update existing profile
       await pool.query(
         `UPDATE tutor_profiles 
-         SET description = ?, bio = ?
+         SET years_experience = ?, description = ?, bio = ?
          WHERE user_id = ?`,
-        [description || null, bio || null, userId]
+        [yearsExperience || 0, description || null, bio || null, userId]
       );
     } else {
       return res.status(404).json({
