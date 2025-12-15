@@ -81,9 +81,22 @@ async function saveCourse() {
   const courseCode = document.getElementById('courseCode').value;
   const credits = document.getElementById('courseCredits').value;
   const instructor = document.getElementById('instructorName').value;
-  const schedule = document.getElementById('courseSchedule').value;
+  let schedule = document.getElementById('courseSchedule').value;
   const termLabel = document.getElementById('termLabel').value;
   const status = document.getElementById('courseStatus').value;
+
+  // Build schedule from checkboxes and times if not manually entered
+  if (!schedule) {
+    const selectedDays = Array.from(document.querySelectorAll('input[name="courseDays"]:checked'))
+      .map(cb => cb.value)
+      .join('');
+    const startTime = document.getElementById('courseStartTime').value;
+    const endTime = document.getElementById('courseEndTime').value;
+
+    if (selectedDays && startTime && endTime) {
+      schedule = `${selectedDays} ${startTime}-${endTime}`;
+    }
+  }
 
   // Validate required fields
   if (!courseName || !courseCode) {

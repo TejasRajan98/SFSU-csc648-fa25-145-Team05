@@ -325,6 +325,15 @@
       background: #fef3c7;
       border-left-color: #f59e0b;
     }
+    .session-pill.course {
+      background: #d1fae5;
+      color: #065f46;
+      border-left-color: #10b981;
+    }
+    .legend-box.course {
+      background: #d1fae5;
+      border-left-color: #10b981;
+    }
 
     .toast {
       position: fixed;
@@ -396,6 +405,7 @@
             <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
           </div>
         </li>
+        <li class="nav-item nav-auth-in"><a href="calendar.html" class="nav-link">Calendar</a></li>
         <li class="nav-item nav-auth-in" id="inbox-placeholder">
           <a href="inbox.html" class="nav-link inbox-icon">
             <img src="public/inbox-icon.png" alt="Messages">
@@ -432,6 +442,10 @@
 
     <div class="legend">
       <div class="legend-item">
+        <div class="legend-box course"></div>
+        <span>My Courses</span>
+      </div>
+      <div class="legend-item">
         <div class="legend-box open"></div>
         <span>Open Session (Group)</span>
       </div>
@@ -467,7 +481,124 @@
       }, 4000);
     }
 
-    // Demo tutoring sessions
+    // Store calendar events (courses and sessions)
+    let calendarEvents = [];
+    let coursesData = [];
+    let sessionsData = [];
+
+    // Fetch student calendar data
+    async function fetchCalendarData() {
+      try {
+        const response = await fetch('/api/students/calendar', {
+          credentials: 'include'
+        });
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            // User not logged in - show empty calendar
+            console.log('User not authenticated, showing empty calendar');
+            return;
+          }
+          throw new Error('Failed to fetch calendar data');
+        }
+
+        const data = await response.json();
+        if (data.success) {
+          coursesData = data.data.courses || [];
+          sessionsData = data.data.sessions || [];
+
+          // Convert courses and sessions to calendar events
+          calendarEvents = [
+            ...parseCoursesToEvents(coursesData),
+            ...parseSessionsToEvents(sessionsData)
+          ];
+
+          renderCalendar();
+        }
+      } catch (error) {
+        console.error('Error fetching calendar data:', error);
+        showToast('Failed to load calendar data', 'error');
+      }
+    }
+
+    // Parse course schedules into calendar events
+    function parseCoursesToEvents(courses) {
+      const events = [];
+
+      courses.forEach(course => {
+        if (!course.schedule) return;
+
+        // Parse schedule formats like "MWF 10:00-11:00", "TR 14:00-15:30", etc.
+        const scheduleMatch = course.schedule.match(/([MTWRFSU]+)\s+(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/i);
+
+        if (scheduleMatch) {
+          const [, days, startHour, startMin, endHour, endMin] = scheduleMatch;
+          const daysMap = {
+            'M': 1, 'T': 2, 'W': 3, 'R': 4, 'F': 5, 'S': 6, 'U': 0
+          };
+
+          // Create recurring events for each day
+          for (const dayChar of days) {
+            const dayOfWeek = daysMap[dayChar.toUpperCase()];
+            if (dayOfWeek !== undefined) {
+              events.push({
+                type: 'course',
+                courseId: course.courseId,
+                title: course.code,
+                fullTitle: course.title,
+                dayOfWeek: dayOfWeek,
+                startTime: `${startHour.padStart(2, '0')}:${startMin}`,
+                endTime: `${endHour.padStart(2, '0')}:${endMin}`,
+                schedule: course.schedule
+              });
+            }
+          }
+        }
+      });
+
+      return events;
+    }
+
+    // Parse sessions into calendar events
+    function parseSessionsToEvents(sessions) {
+      return sessions.map(session => {
+        const startDate = new Date(session.startTime);
+        const endDate = new Date(session.endTime);
+
+        return {
+          type: 'session',
+          sessionId: session.sessionId,
+          title: session.title,
+          date: startDate.toISOString().split('T')[0],
+          startTime: startDate.toTimeString().slice(0, 5),
+          endTime: endDate.toTimeString().slice(0, 5),
+          sessionType: session.sessionType,
+          location: session.location,
+          tutorName: session.tutorName,
+          courseNames: session.courseNames,
+          status: session.status
+        };
+      });
+    }
+
+    // Get events for a specific date
+    function getEventsForDate(dateStr) {
+      const date = new Date(dateStr + 'T00:00:00');
+      const dayOfWeek = date.getDay();
+
+      return calendarEvents.filter(event => {
+        if (event.type === 'course') {
+          // Recurring course event
+          return event.dayOfWeek === dayOfWeek;
+        } else if (event.type === 'session') {
+          // One-time session event
+          return event.date === dateStr;
+        }
+        return false;
+      });
+    }
+
+    // Demo tutoring sessions (fallback for non-logged in users)
     const DEMO_SESSIONS = [
       {
         id: 1,
@@ -574,6 +705,10 @@
     }
 
     function getSessionsForDate(dateStr) {
+      // Use real data if available, otherwise fallback to demo
+      if (calendarEvents.length > 0) {
+        return getEventsForDate(dateStr);
+      }
       return DEMO_SESSIONS.filter(session => session.date === dateStr);
     }
 
@@ -634,74 +769,120 @@
       cell.className = 'day-cell';
       if (isOtherMonth) cell.classList.add('other-month');
       if (isToday) cell.classList.add('today');
-      
+
       const dayNumber = document.createElement('div');
       dayNumber.className = 'day-number';
       dayNumber.textContent = day;
       cell.appendChild(dayNumber);
-      
+
       if (dateStr) {
-        const sessions = getSessionsForDate(dateStr);
-        const displaySessions = sessions.slice(0, 3);
-        
-        displaySessions.forEach(session => {
+        const events = getSessionsForDate(dateStr);
+        const displayEvents = events.slice(0, 3);
+
+        displayEvents.forEach(event => {
           const pill = document.createElement('div');
-          // Replace underscores with hyphens for CSS class matching
-          const typeClass = session.type.replace(/_/g, '-');
-          pill.className = `session-pill ${typeClass}`;
-          pill.textContent = `${formatTime(session.time)} ${session.subject}`;
-          pill.title = `${session.tutor} - ${session.subject}`;
+
+          // Determine pill type and content based on event type
+          if (event.type === 'course') {
+            pill.className = 'session-pill course';
+            pill.textContent = `${formatTime(event.startTime)} ${event.title}`;
+            pill.title = `${event.fullTitle} (${event.schedule})`;
+          } else if (event.type === 'session') {
+            const typeClass = event.sessionType?.replace(/_/g, '-') || 'open';
+            pill.className = `session-pill ${typeClass}`;
+            pill.textContent = `${formatTime(event.startTime)} ${event.title}`;
+            pill.title = `${event.tutorName} - ${event.title}`;
+          } else {
+            // Fallback for demo sessions
+            const typeClass = event.type?.replace(/_/g, '-') || 'open';
+            pill.className = `session-pill ${typeClass}`;
+            pill.textContent = `${formatTime(event.time)} ${event.subject}`;
+            pill.title = `${event.tutor} - ${event.subject}`;
+          }
+
           cell.appendChild(pill);
         });
-        
-        if (sessions.length > 3) {
+
+        if (events.length > 3) {
           const more = document.createElement('div');
           more.className = 'more-sessions';
-          more.textContent = `+${sessions.length - 3} more`;
+          more.textContent = `+${events.length - 3} more`;
           cell.appendChild(more);
         }
-        
-        if (sessions.length > 0) {
+
+        if (events.length > 0) {
           cell.onclick = () => showDayDetail(dateStr);
         }
       }
-      
+
       return cell;
     }
 
     function showDayDetail(dateStr) {
-      const sessions = getSessionsForDate(dateStr);
+      const events = getSessionsForDate(dateStr);
       const date = new Date(dateStr + 'T00:00:00');
-      const dateDisplay = date.toLocaleDateString('en-US', { 
-        weekday: 'long', 
-        month: 'long', 
+      const dateDisplay = date.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
         day: 'numeric',
         year: 'numeric'
       });
-      
+
       document.getElementById('modalDate').textContent = dateDisplay;
-      
+
       const modalBody = document.getElementById('modalBody');
-      if (sessions.length === 0) {
-        modalBody.innerHTML = '<div class="empty-state">No sessions available on this day</div>';
+      if (events.length === 0) {
+        modalBody.innerHTML = '<div class="empty-state">No events on this day</div>';
       } else {
-        modalBody.innerHTML = sessions.map(session => `
-          <div class="session-card">
-            <div class="session-header">
-              <span class="session-type">${session.type.replace('_', ' ')}</span>
-              <span class="session-status">${session.status}</span>
-            </div>
-            <p class="session-meta"><span class="session-tutor">${session.tutor}</span></p>
-            <p class="session-meta"><strong>Subject:</strong> ${session.subject}</p>
-            <p class="session-meta"><strong>Time:</strong> ${formatTime(session.time)} (${session.duration} min)</p>
-            <p class="session-meta"><strong>Location:</strong> ${session.location}</p>
-            ${session.capacity ? `<p class="session-meta"><strong>Capacity:</strong> ${session.enrolled}/${session.capacity} enrolled</p>` : ''}
-            <button class="book-button" onclick="window.location.href='session.html?id=${session.id}&source=calendar'">View Session Details</button>
-            <button class="book-button" onclick="bookSession(${session.id})">Book This Session</button>
-          </div>
-        `).join('');
+        modalBody.innerHTML = events.map(event => {
+          if (event.type === 'course') {
+            return `
+              <div class="session-card">
+                <div class="session-header">
+                  <span class="session-type">Course</span>
+                  <span class="session-status" style="background: #10b981;">Enrolled</span>
+                </div>
+                <p class="session-meta"><strong>${event.title}</strong> - ${event.fullTitle}</p>
+                <p class="session-meta"><strong>Time:</strong> ${formatTime(event.startTime)} - ${formatTime(event.endTime)}</p>
+                <p class="session-meta"><strong>Schedule:</strong> ${event.schedule}</p>
+              </div>
+            `;
+          } else if (event.type === 'session') {
+            return `
+              <div class="session-card">
+                <div class="session-header">
+                  <span class="session-type">${event.sessionType?.replace('_', ' ') || 'Session'}</span>
+                  <span class="session-status">${event.status}</span>
+                </div>
+                <p class="session-meta"><span class="session-tutor">${event.tutorName}</span></p>
+                <p class="session-meta"><strong>Title:</strong> ${event.title}</p>
+                <p class="session-meta"><strong>Courses:</strong> ${event.courseNames}</p>
+                <p class="session-meta"><strong>Time:</strong> ${formatTime(event.startTime)} - ${formatTime(event.endTime)}</p>
+                <p class="session-meta"><strong>Location:</strong> ${event.location || 'TBD'}</p>
+                <button class="book-button" onclick="window.location.href='session.html?id=${event.sessionId}&source=calendar'">View Session Details</button>
+              </div>
+            `;
+          } else {
+            // Demo session fallback
+            return `
+              <div class="session-card">
+                <div class="session-header">
+                  <span class="session-type">${event.type?.replace('_', ' ')}</span>
+                  <span class="session-status">${event.status}</span>
+                </div>
+                <p class="session-meta"><span class="session-tutor">${event.tutor}</span></p>
+                <p class="session-meta"><strong>Subject:</strong> ${event.subject}</p>
+                <p class="session-meta"><strong>Time:</strong> ${formatTime(event.time)} (${event.duration} min)</p>
+                <p class="session-meta"><strong>Location:</strong> ${event.location}</p>
+                ${event.capacity ? `<p class="session-meta"><strong>Capacity:</strong> ${event.enrolled}/${event.capacity} enrolled</p>` : ''}
+                <button class="book-button" onclick="window.location.href='session.html?id=${event.id}&source=calendar'">View Session Details</button>
+                <button class="book-button" onclick="bookSession(${event.id})">Book This Session</button>
+              </div>
+            `;
+          }
+        }).join('');
       }
-      
+
       document.getElementById('dayModal').classList.add('active');
     }
 
@@ -729,8 +910,8 @@
       showToast('This feature will be implemented soon!', 'info');
     }
 
-    // Initialize calendar
-    renderCalendar();
+    // Initialize calendar and fetch data
+    fetchCalendarData();
   </script>
 </body>
 </html>

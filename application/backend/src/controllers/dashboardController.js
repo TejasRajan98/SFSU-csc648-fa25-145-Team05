@@ -497,9 +497,110 @@ const removeStudentCourse = async (req, res) => {
   }
 };
 
+/**
+ * Get student calendar data (courses + enrolled sessions)
+ */
+const getStudentCalendar = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    // Get student courses with schedule information
+    const [courses] = await pool.query(
+      `SELECT
+        c.course_id,
+        c.course_title,
+        c.course_number,
+        d.code AS department_code,
+        sc.schedule_text,
+        sc.status,
+        sc.term_label
+      FROM student_courses sc
+      JOIN courses c ON sc.course_id = c.course_id
+      JOIN departments d ON c.department_id = d.department_id
+      WHERE sc.student_user_id = ? AND sc.status = 'current'
+      ORDER BY sc.added_at DESC`,
+      [userId]
+    );
+
+    // Get enrolled sessions with details
+    const [sessions] = await pool.query(
+      `SELECT
+        s.session_id,
+        s.title,
+        s.start_time,
+        s.end_time,
+        s.session_type,
+        s.location_details,
+        s.status,
+        u.first_name AS tutor_first_name,
+        u.last_name AS tutor_last_name,
+        GROUP_CONCAT(
+          DISTINCT CONCAT(d.code, ' ', c.course_number)
+          ORDER BY d.code, c.course_number
+          SEPARATOR ', '
+        ) AS course_names
+      FROM session_attendees sa
+      JOIN sessions s ON sa.session_id = s.session_id
+      JOIN users u ON s.tutor_id = u.user_id
+      LEFT JOIN session_courses sc ON s.session_id = sc.session_id
+      LEFT JOIN courses c ON sc.course_id = c.course_id
+      LEFT JOIN departments d ON c.department_id = d.department_id
+      WHERE sa.user_id = ? AND s.status IN ('scheduled', 'active')
+      GROUP BY s.session_id
+      ORDER BY s.start_time ASC`,
+      [userId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        courses: courses.map(c => {
+          const courseNumber = c.course_number || c.course_title.match(/(\d+)/)?.[1] || '';
+          const code = courseNumber ? `${c.department_code} ${courseNumber}` : c.department_code;
+
+          return {
+            courseId: c.course_id,
+            title: c.course_title,
+            code: code,
+            schedule: c.schedule_text,
+            status: c.status,
+            termLabel: c.term_label
+          };
+        }),
+        sessions: sessions.map(s => ({
+          sessionId: s.session_id,
+          title: s.title,
+          startTime: s.start_time,
+          endTime: s.end_time,
+          sessionType: s.session_type,
+          location: s.location_details,
+          status: s.status,
+          tutorName: `${s.tutor_first_name} ${s.tutor_last_name}`,
+          courseNames: s.course_names || 'No course assigned'
+        }))
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching student calendar:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch calendar data'
+    });
+  }
+};
+
 module.exports = {
   getStudentDashboard,
   getTutorDashboard,
   addStudentCourse,
-  removeStudentCourse
+  removeStudentCourse,
+  getStudentCalendar
 };
