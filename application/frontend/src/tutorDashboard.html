@@ -1325,6 +1325,16 @@
                     <div class="form-group">
                         <label for="editBio">About Me (shown on your profile)</label>
                         <textarea id="editBio" rows="6" placeholder="Tell students about your teaching experience, expertise, and approach..." maxlength="1000"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeProfileModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Create Session Modal -->
     <div id="createSessionModal" class="modal" style="display: none;">
         <div class="modal-content">
@@ -1376,8 +1386,6 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-secondary" onclick="closeProfileModal()">Cancel</button>
-                <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
                 <button class="btn btn-secondary" onclick="closeSessionModal()">Cancel</button>
                 <button class="btn btn-primary" id="createSessionBtn" onclick="createSession()">Create Session</button>
             </div>

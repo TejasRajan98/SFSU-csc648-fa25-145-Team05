@@ -612,6 +612,18 @@ async function unenrollFromSession(sessionId, sessionTitle) {
     if (result.success) {
       showMessage('Successfully unenrolled from the session', false);
       loadEnrolledSessions(); // Refresh the sessions list
+      // Update the Tutoring Sessions stat counter
+      const statCards = document.querySelectorAll('.stat-card');
+      statCards.forEach(card => {
+        const labelElement = card.querySelector('.stat-label');
+        if (labelElement && labelElement.textContent === 'Tutoring Sessions') {
+          const numberElement = card.querySelector('.stat-number');
+          if (numberElement) {
+            const currentCount = parseInt(numberElement.textContent) || 0;
+            numberElement.textContent = Math.max(0, currentCount - 1);
+          }
+        }
+      });
     } else {
       showMessage('Failed to unenroll: ' + (result.message || 'Unknown error'), true);
     }
