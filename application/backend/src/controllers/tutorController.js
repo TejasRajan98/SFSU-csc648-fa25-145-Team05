@@ -14,13 +14,13 @@ const applyToBeTutor = async (req, res) => {
   }
 
   const userId = req.session.userId;
-  const { yearsExperience, hourlyRate, description, bio } = req.body;
+  const { yearsExperience, description, bio } = req.body;
 
   // Validate required fields
-  if (yearsExperience === undefined || !hourlyRate || !description || !bio) {
+  if (yearsExperience === undefined || !description || !bio) {
     return res.status(400).json({
       success: false,
-      message: 'All fields are required'
+      message: 'Years of experience, description, and bio are required'
     });
   }
 
@@ -68,9 +68,9 @@ const applyToBeTutor = async (req, res) => {
       // If rejected, allow them to update their application
       await pool.query(
         `UPDATE tutor_profiles
-         SET years_experience = ?, hourly_rate = ?, description = ?, bio = ?, verification_status = 'pending'
+         SET years_experience = ?, description = ?, bio = ?, verification_status = 'pending'
          WHERE user_id = ?`,
-        [yearsExperience, hourlyRate, description, bio, userId]
+        [yearsExperience, description, bio, userId]
       );
 
       return res.status(200).json({
@@ -82,8 +82,8 @@ const applyToBeTutor = async (req, res) => {
     // Create new tutor profile with pending status
     await pool.query(
       `INSERT INTO tutor_profiles (user_id, years_experience, hourly_rate, description, bio, verification_status)
-       VALUES (?, ?, ?, ?, ?, 'pending')`,
-      [userId, yearsExperience, hourlyRate, description, bio]
+       VALUES (?, ?, 0, ?, ?, 'pending')`,
+      [userId, yearsExperience, description, bio]
     );
 
     return res.status(201).json({
@@ -228,10 +228,10 @@ const addTutorCourse = async (req, res) => {
       departmentId = departments[0].department_id;
     }
 
-    // Check if course already exists
+    // Check if course already exists (by department_id AND course_number - this is the unique constraint)
     let [courses] = await pool.query(
-      'SELECT course_id FROM courses WHERE department_id = ? AND course_title = ?',
-      [departmentId, title]
+      'SELECT course_id FROM courses WHERE department_id = ? AND course_number = ?',
+      [departmentId, courseNumber]
     );
 
     let courseId;

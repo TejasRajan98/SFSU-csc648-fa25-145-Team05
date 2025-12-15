@@ -475,9 +475,21 @@
     .modal-status.error {
       color: #dc2626;
     }
-  </style>
+    .demo-banner {
+            background-color: #06402B; /* Dark Green */
+            color: white;
+            text-align: center;
+            padding: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+    </style>
 </head>
 <body>
+    <div class="demo-banner">
+        SFSU Software Engineering Project CSC 648-848, Fall 2025. For Demonstration Only
+    </div>
   <nav>
     <div class="nav-container">
       <div class="nav-left">
@@ -901,19 +913,11 @@
 
       // Display courses (from session-specific courses, not all tutor courses)
       const coursesContainer = document.getElementById("sessionCourses");
-      if (session.course_names) {
-        // Backend returns course_names as comma-separated string from session_courses join
-        const coursesList = session.course_names.split(', ').filter(c => c.trim());
-        if (coursesList.length > 0) {
-          coursesContainer.innerHTML = coursesList.map(course =>
-            `<span style="background: #e5e7eb; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; color: #333;">${course.trim()}</span>`
-          ).join('');
-        }
-      } else if (session.courses) {
-        // Fallback for demo or different data format
+      if (session.courses && session.courses.length > 0) {
+        // Backend returns courses as an array from session_courses join
         const coursesList = Array.isArray(session.courses)
           ? session.courses
-          : session.courses.split(', ');
+          : session.courses.split(', ').filter(c => c.trim());
 
         coursesContainer.innerHTML = coursesList.map(course =>
           `<span style="background: #e5e7eb; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; color: #333;">${course.trim()}</span>`

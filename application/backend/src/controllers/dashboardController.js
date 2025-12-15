@@ -390,10 +390,10 @@ const addStudentCourse = async (req, res) => {
       departmentId = departments[0].department_id;
     }
 
-    // Check if course already exists
+    // Check if course already exists (by department_id AND course_number - this is the unique constraint)
     let [courses] = await pool.query(
-      'SELECT course_id FROM courses WHERE department_id = ? AND course_title = ?',
-      [departmentId, title]
+      'SELECT course_id FROM courses WHERE department_id = ? AND course_number = ?',
+      [departmentId, courseNumber]
     );
 
     let courseId;
@@ -666,11 +666,188 @@ const getTutorCalendar = async (req, res) => {
   }
 };
 
+/**
+ * Update student profile
+ */
+const updateStudentProfile = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    const { firstName, lastName, major, gpa, graduationDate, bio } = req.body;
+
+    // Validate required fields
+    if (!firstName || !lastName) {
+      return res.status(400).json({
+        success: false,
+        message: 'First name and last name are required'
+      });
+    }
+
+    // Validate GPA if provided
+    if (gpa !== null && gpa !== undefined && (gpa < 0 || gpa > 4)) {
+      return res.status(400).json({
+        success: false,
+        message: 'GPA must be between 0.00 and 4.00'
+      });
+    }
+
+    // Validate bio length
+    if (bio && bio.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Bio must be 1000 characters or less'
+      });
+    }
+
+    // Update user's basic info
+    await pool.query(
+      'UPDATE users SET first_name = ?, last_name = ? WHERE user_id = ?',
+      [firstName, lastName, userId]
+    );
+
+    // Update or create student profile
+    const [existingProfile] = await pool.query(
+      'SELECT user_id FROM student_profiles WHERE user_id = ?',
+      [userId]
+    );
+
+    if (existingProfile.length > 0) {
+      // Update existing profile
+      await pool.query(
+        `UPDATE student_profiles 
+         SET major = ?, gpa = ?, expected_graduation_date = ?, bio = ?
+         WHERE user_id = ?`,
+        [major || null, gpa || null, graduationDate || null, bio || null, userId]
+      );
+    } else {
+      // Create new profile
+      await pool.query(
+        `INSERT INTO student_profiles (user_id, major, gpa, expected_graduation_date, bio)
+         VALUES (?, ?, ?, ?, ?)`,
+        [userId, major || null, gpa || null, graduationDate || null, bio || null]
+      );
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully'
+    });
+
+  } catch (error) {
+    console.error('Error updating student profile:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update profile'
+    });
+  }
+};
+
+/**
+ * Update tutor profile
+ */
+const updateTutorProfile = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    const { firstName, lastName, yearsExperience, description, bio } = req.body;
+
+    // Validate required fields
+    if (!firstName || !lastName) {
+      return res.status(400).json({
+        success: false,
+        message: 'First name and last name are required'
+      });
+    }
+
+    // Validate years of experience if provided
+    if (yearsExperience !== null && yearsExperience !== undefined) {
+      const years = parseInt(yearsExperience);
+      if (isNaN(years) || years < 0 || years > 50) {
+        return res.status(400).json({
+          success: false,
+          message: 'Years of experience must be between 0 and 50'
+        });
+      }
+    }
+
+    // Validate bio length
+    if (bio && bio.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Bio must be 1000 characters or less'
+      });
+    }
+
+    // Validate description length
+    if (description && description.length > 200) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be 200 characters or less'
+      });
+    }
+
+    // Update user's basic info
+    await pool.query(
+      'UPDATE users SET first_name = ?, last_name = ? WHERE user_id = ?',
+      [firstName, lastName, userId]
+    );
+
+    // Update tutor profile
+    const [existingProfile] = await pool.query(
+      'SELECT user_id FROM tutor_profiles WHERE user_id = ?',
+      [userId]
+    );
+
+    if (existingProfile.length > 0) {
+      // Update existing profile
+      await pool.query(
+        `UPDATE tutor_profiles 
+         SET years_experience = ?, description = ?, bio = ?
+         WHERE user_id = ?`,
+        [yearsExperience || 0, description || null, bio || null, userId]
+      );
+    } else {
+      return res.status(404).json({
+        success: false,
+        message: 'Tutor profile not found'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully'
+    });
+
+  } catch (error) {
+    console.error('Error updating tutor profile:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update profile'
+    });
+  }
+};
+
 module.exports = {
   getStudentDashboard,
   getTutorDashboard,
   addStudentCourse,
   removeStudentCourse,
   getStudentCalendar,
-  getTutorCalendar
+  getTutorCalendar,
+  updateStudentProfile,
+  updateTutorProfile
 };

@@ -32,6 +32,10 @@ router.delete('/api/sessions/:id', sessionController.deleteSession);
 router.get('/api/sessions/:id/enrollments', sessionController.getSessionEnrollments);
 router.delete('/api/sessions/:id/students/:studentId', sessionController.removeStudentFromSession);
 
+// Student enrolled sessions routes
+router.get('/api/students/enrolled-sessions', sessionController.getStudentEnrolledSessions);
+router.delete('/api/sessions/:id/unenroll', sessionController.unenrollFromSession);
+
 // Dashboard routes
 router.get('/api/dashboard/student', dashboardController.getStudentDashboard);
 router.get('/api/dashboard/tutor', dashboardController.getTutorDashboard);
@@ -45,6 +49,12 @@ router.get('/api/students/calendar', dashboardController.getStudentCalendar);
 
 // Tutor calendar route
 router.get('/api/tutors/calendar', dashboardController.getTutorCalendar);
+
+// Student profile management
+router.put('/api/students/profile', dashboardController.updateStudentProfile);
+
+// Tutor profile management
+router.put('/api/tutors/profile', dashboardController.updateTutorProfile);
 
 // Tutor application routes
 router.post('/api/tutor/apply', tutorController.applyToBeTutor);

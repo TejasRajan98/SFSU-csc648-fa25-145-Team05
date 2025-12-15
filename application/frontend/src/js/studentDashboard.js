@@ -186,6 +186,126 @@ async function removeCourse(courseId) {
   }
 }
 
+// Store current profile data
+let currentProfile = null;
+
+// Open edit profile modal
+function openEditProfileModal() {
+    if (!currentProfile) {
+        showMessage('Profile data not loaded yet', true);
+        return;
+    }
+
+    // Populate form with current data
+    document.getElementById('editFirstName').value = currentProfile.firstName || '';
+    document.getElementById('editLastName').value = currentProfile.lastName || '';
+    document.getElementById('editMajor').value = currentProfile.major || '';
+    document.getElementById('editGpa').value = currentProfile.gpa || '';
+    
+    // Format graduation date to MM/YYYY
+    if (currentProfile.expectedGraduation) {
+        const date = new Date(currentProfile.expectedGraduation);
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        document.getElementById('editGraduationDate').value = `${month}/${year}`;
+    } else {
+        document.getElementById('editGraduationDate').value = '';
+    }
+    
+    document.getElementById('editBio').value = currentProfile.bio || '';
+    
+    // Show modal
+    document.getElementById('editProfileModal').style.display = 'flex';
+}
+
+// Close profile modal
+function closeProfileModal() {
+    document.getElementById('editProfileModal').style.display = 'none';
+    const form = document.getElementById('profileForm');
+    if (form) form.reset();
+}
+
+// Save profile changes
+async function saveProfile() {
+    const firstName = document.getElementById('editFirstName').value.trim();
+    const lastName = document.getElementById('editLastName').value.trim();
+    const major = document.getElementById('editMajor').value.trim();
+    const gpa = document.getElementById('editGpa').value;
+    const graduationDateInput = document.getElementById('editGraduationDate').value.trim();
+    const bio = document.getElementById('editBio').value.trim();
+
+    // Validate required fields
+    if (!firstName || !lastName) {
+        showMessage('First name and last name are required', true);
+        return;
+    }
+
+    // Parse MM/YYYY format to date
+    let graduationDate = null;
+    if (graduationDateInput) {
+        const parts = graduationDateInput.split('/');
+        if (parts.length === 2 && parts[0].length === 2 && parts[1].length === 4) {
+            const month = parts[0];
+            const year = parts[1];
+            graduationDate = `${year}-${month}-01`;
+        } else {
+            showMessage('Graduation date must be in MM/YYYY format', true);
+            return;
+        }
+    }
+
+    // Validate GPA if provided
+    if (gpa && (parseFloat(gpa) < 0 || parseFloat(gpa) > 4)) {
+        showMessage('GPA must be between 0.00 and 4.00', true);
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/students/profile`, {
+            method: 'PUT',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                firstName,
+                lastName,
+                major: major || null,
+                gpa: gpa ? parseFloat(gpa) : null,
+                graduationDate: graduationDate,
+                bio: bio || null
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            showMessage('Profile updated successfully!', false);
+            closeProfileModal();
+            loadStudentDashboard();
+        } else {
+            showMessage('Failed to update profile: ' + (result.message || 'Unknown error'), true);
+        }
+    } catch (error) {
+        console.error('Error updating profile:', error);
+        showMessage('Failed to update profile. Please try again.', true);
+    }
+}
+
+// Format graduation date input (MM/YYYY)
+document.addEventListener('DOMContentLoaded', () => {
+    const graduationInput = document.getElementById('editGraduationDate');
+    if (graduationInput) {
+        graduationInput.addEventListener('input', (e) => {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length >= 2) {
+                value = value.slice(0, 2) + '/' + value.slice(2, 6);
+            }
+            e.target.value = value;
+        });
+    }
+});
+
 // Format date for display
 function formatDate(dateString) {
   if (!dateString) return 'Not set';
@@ -230,6 +350,9 @@ async function loadStudentDashboard() {
 // Populate the dashboard with data
 function populateDashboard(data) {
   const { profile, courses, stats } = data;
+
+  // Store profile data for editing
+  currentProfile = profile;
 
   // Store all courses for toggle functionality
   allCourses = courses;
@@ -404,5 +527,146 @@ function findTutor(courseId) {
   window.location.href = `search.html?course=${courseId}`;
 }
 
+// Format date and time for sessions
+function formatSessionDateTime(dateString) {
+  const date = new Date(dateString);
+  return date.toLocaleString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+}
+
+// Get session status badge HTML
+function getSessionStatusBadge(status) {
+  const statusConfig = {
+    scheduled: { label: 'Scheduled', class: 'session-status-scheduled' },
+    active: { label: 'Active', class: 'session-status-active' },
+    over: { label: 'Completed', class: 'session-status-over' }
+  };
+  const config = statusConfig[status] || statusConfig.scheduled;
+  return `<span class="session-status-badge ${config.class}">${config.label}</span>`;
+}
+
+// Load enrolled sessions
+async function loadEnrolledSessions() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/students/enrolled-sessions`, {
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        return; // Not logged in, don't show error
+      }
+      throw new Error('Failed to load enrolled sessions');
+    }
+
+    const result = await response.json();
+    if (result.success) {
+      populateEnrolledSessions(result.data);
+    }
+  } catch (error) {
+    console.error('Error loading enrolled sessions:', error);
+  }
+}
+
+// Populate enrolled sessions grid
+function populateEnrolledSessions(sessions) {
+  const sessionsGrid = document.getElementById('enrolledSessionsGrid');
+  if (!sessionsGrid) return;
+
+  if (!sessions || sessions.length === 0) {
+    sessionsGrid.innerHTML = `
+      <div class="empty-state">
+        <h3>No Enrolled Sessions</h3>
+        <p>You are not currently enrolled in any tutoring sessions.</p>
+      </div>
+    `;
+    return;
+  }
+
+  sessionsGrid.innerHTML = sessions.map(session => `
+    <div class="session-card">
+      <div class="course-header">
+        <div>
+          <h3>${escapeHtml(session.title)}</h3>
+          <span class="session-tutor">with ${escapeHtml(session.tutor_name)}</span>
+        </div>
+      </div>
+      <div class="session-meta">
+        <div><strong>Start:</strong> ${formatSessionDateTime(session.start_time)}</div>
+        <div><strong>End:</strong> ${formatSessionDateTime(session.end_time)}</div>
+        ${session.location_details ? `<div><strong>Location:</strong> ${escapeHtml(session.location_details)}</div>` : ''}
+        <div><strong>Capacity:</strong> ${session.enrolled_count}/${session.capacity} students</div>
+      </div>
+      ${session.course_names ? `
+        <div class="session-courses">
+          ${session.course_names.split(', ').map(course => `<span class="session-course-pill">${escapeHtml(course)}</span>`).join('')}
+        </div>
+      ` : ''}
+      <div class="course-actions">
+        <button class="btn btn-primary" onclick="viewSession(${session.session_id})">View Session</button>
+        <button class="btn btn-danger" onclick="unenrollFromSession(${session.session_id}, '${escapeHtml(session.title).replace(/'/g, "\\'")}')">Unenroll</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// View session page
+function viewSession(sessionId) {
+  window.location.href = `session.html?id=${sessionId}`;
+}
+
+// Unenroll from a session
+async function unenrollFromSession(sessionId, sessionTitle) {
+  const confirmed = await showConfirm(
+    `Are you sure you want to unenroll from "${sessionTitle}"? The tutor will be notified.`,
+    'Unenroll from Session'
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${sessionId}/unenroll`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage('Successfully unenrolled from the session', false);
+      loadEnrolledSessions(); // Refresh the sessions list
+      // Update the Tutoring Sessions stat counter
+      const statCards = document.querySelectorAll('.stat-card');
+      statCards.forEach(card => {
+        const labelElement = card.querySelector('.stat-label');
+        if (labelElement && labelElement.textContent === 'Tutoring Sessions') {
+          const numberElement = card.querySelector('.stat-number');
+          if (numberElement) {
+            const currentCount = parseInt(numberElement.textContent) || 0;
+            numberElement.textContent = Math.max(0, currentCount - 1);
+          }
+        }
+      });
+    } else {
+      showMessage('Failed to unenroll: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error unenrolling from session:', error);
+    showMessage('Failed to unenroll from session. Please try again.', true);
+  }
+}
+
 // Load dashboard when page loads
-document.addEventListener('DOMContentLoaded', loadStudentDashboard);
+document.addEventListener('DOMContentLoaded', () => {
+  loadStudentDashboard();
+  loadEnrolledSessions();
+});
