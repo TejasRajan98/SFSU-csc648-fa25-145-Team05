@@ -624,7 +624,7 @@
       activeFilters[filterType] = !activeFilters[filterType];
       
       // Update visual state of legend item
-      const legendItem = document.getElementById(`filter-${filterType.replace('_', '-')}`);
+      const legendItem = document.getElementById(`filter-${filterType.replace(/_/g, '-')}`);
       if (activeFilters[filterType]) {
         legendItem.classList.remove('inactive');
       } else {
