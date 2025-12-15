@@ -754,6 +754,7 @@
             <a href="about/about-hardy.html" class="dropdown-item">Hardy Chang - Backend Developer</a>
           </div>
         </li>
+        <li class="nav-item nav-auth-in"><a href="calendar.html" class="nav-link">Calendar</a></li>
         <li class="nav-item nav-auth-in" id="inbox-placeholder">
           <a href="inbox.html" class="nav-link inbox-icon">
             <img src="public/inbox-icon.png" alt="Messages">
@@ -1433,6 +1434,9 @@
 
         if (data.success) {
           showToast(data.message || 'Message restored', 'success');
+
+          // Save reference before closeDetail() sets selectedMessage to null
+          const wasFromMe = selectedMessage.wasFromMe;
           closeDetail();
 
           // Refresh trash and destination folder from server
@@ -1441,7 +1445,7 @@
           // Refresh the destination folder based on where it was restored
           if (data.message && data.message.includes('drafts')) {
             await fetchDraftMessages();
-          } else if (selectedMessage.wasFromMe) {
+          } else if (wasFromMe) {
             await fetchSentMessages();
           } else {
             await fetchInboxMessages();

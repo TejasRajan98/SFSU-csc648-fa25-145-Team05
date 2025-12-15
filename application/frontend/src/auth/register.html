@@ -285,7 +285,6 @@
                 padding: 1.5rem;
             }
         }
-        
         .demo-banner {
             background-color: #06402B; /* Dark Green */
             color: white;
@@ -294,6 +293,128 @@
             font-size: 0.9rem;
             font-weight: 600;
             letter-spacing: 0.5px;
+        }
+        /* Terms and Conditions Modal */
+        .terms-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .terms-modal-content {
+            background: white;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 700px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .terms-modal-header {
+            padding: 1.5rem;
+            border-bottom: 2px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .terms-modal-header h2 {
+            color: #4CAF50;
+            margin: 0;
+        }
+
+        .terms-close-btn {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #999;
+            line-height: 1;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .terms-close-btn:hover {
+            color: #333;
+        }
+
+        .terms-modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .terms-modal-body h3 {
+            color: #333;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .terms-modal-body h3:first-child {
+            margin-top: 0;
+        }
+
+        .terms-modal-body p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .terms-modal-footer {
+            padding: 1.5rem;
+            border-top: 2px solid #e5e7eb;
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            flex-shrink: 0;
+        }
+
+        .btn-terms-accept {
+            padding: 0.75rem 1.5rem;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+
+        .btn-terms-accept:hover {
+            background-color: #45a049;
+        }
+
+        .btn-terms-close {
+            padding: 0.75rem 1.5rem;
+            background-color: #e5e7eb;
+            color: #333;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+
+        .btn-terms-close:hover {
+            background-color: #d1d5db;
         }
     </style>
 </head>
@@ -409,12 +530,53 @@
                     <textarea id="bio" name="bio" placeholder="Tell us a bit about yourself, your interests, and academic goals..."></textarea>
                 </div>
 
+                <!-- Terms and Conditions Checkbox -->
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label style="display: flex; align-items: center; cursor: pointer; font-weight: normal;">
+                        <input type="checkbox" id="terms-checkbox" required style="width: auto; margin-right: 0.5rem; cursor: pointer;">
+                        <span>By clicking here, you agree to our <a href="#" id="terms-link" style="color: #4CAF50; text-decoration: underline;">terms and conditions</a></span>
+                    </label>
+                </div>
+
                 <button type="submit" class="register-button">Create Account</button>
 
                 <div class="login-link">
                     Already have an account? <a href="login.html">Login</a>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Terms and Conditions Modal -->
+    <div id="termsModal" class="terms-modal" style="display: none;">
+        <div class="terms-modal-content">
+            <div class="terms-modal-header">
+                <h2>Terms and Conditions</h2>
+                <button class="terms-close-btn" onclick="closeTermsModal()">&times;</button>
+            </div>
+            <div class="terms-modal-body">
+                <p><strong>Last Updated:</strong> December 15, 2025</p>
+                
+                <h3>1. Acceptance of Terms</h3>
+                <p>By accessing and using EduGator, you accept and agree to be bound by the terms and provision of this agreement.</p>
+                
+                <h3>2. Use of Service</h3>
+                <p>EduGator provides a platform connecting students with tutors for academic assistance. You agree to use this service only for lawful purposes and in accordance with SFSU policies.</p>
+
+                <h3>3. Tutoring Sessions</h3>
+                <p>Students and tutors are expected to conduct themselves professionally. EduGator is not responsible for the quality of tutoring services or academic outcomes.</p>
+                
+                <h3>4. Code of Conduct</h3>
+                <p>Users must not engage in harassment, academic dishonesty, or any behavior that violates SFSU's student code of conduct.</p>
+                
+                <p style="margin-top: 2rem; font-size: 0.9rem; color: #666;">
+                    <strong>Note:</strong> This is a demonstration project for CSC 648-848. These terms are for illustrative purposes only.
+                </p>
+            </div>
+            <div class="terms-modal-footer">
+                <button class="btn-terms-accept" onclick="acceptTerms()">I Accept</button>
+                <button class="btn-terms-close" onclick="closeTermsModal()">Close</button>
+            </div>
         </div>
     </div>
 
@@ -539,6 +701,13 @@
                 return;
             }
 
+            // Validate terms checkbox is checked
+            const termsAccepted = document.getElementById('terms-checkbox').checked;
+            if (!termsAccepted) {
+                showMessage('error-message', 'You must accept the terms and conditions to register', true);
+                return;
+            }
+
             // Validate passwords match
             if (password !== confirmPassword) {
                 showMessage('error-message', 'Passwords do not match', true);
@@ -589,6 +758,7 @@
                         email,
                         password,
                         roleType: 'Student',
+                        termsAccepted: true,
                         studentProfile: {
                             major,
                             academicLevel,
@@ -617,9 +787,36 @@
                 showMessage('error-message', 'Network error. Please check your connection and try again.', true);
             }
         });
+
+        // Terms and Conditions Modal Functions
+        function openTermsModal(e) {
+            e.preventDefault();
+            document.getElementById('termsModal').style.display = 'flex';
+        }
+
+        function closeTermsModal() {
+            document.getElementById('termsModal').style.display = 'none';
+        }
+
+        function acceptTerms() {
+            document.getElementById('terms-checkbox').checked = true;
+            closeTermsModal();
+        }
+
+        // Add event listener for terms link
+        document.getElementById('terms-link').addEventListener('click', openTermsModal);
+
+        // Close modal when clicking outside of it
+        document.getElementById('termsModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeTermsModal();
+            }
+        });
     </script>
 
     <!-- Auth utility for managing login state and nav bar -->
     <script src="../js/auth.js"></script>
+
+    
 </body>
 </html>
