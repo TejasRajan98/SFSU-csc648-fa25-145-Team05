@@ -640,7 +640,7 @@
         sessionsList.innerHTML = sessions.map(session => `
           <div class="session-card">
             <div class="session-header">
-              <span class="session-type">${session.session_type.replace(/_/g, ' ')}</span>
+              <span class="session-type">${session.title || 'Tutoring Session'}</span>
             </div>
             <p class="session-meta"><strong>Start:</strong> ${formatDateTime(session.start_time)}</p>
             <p class="session-meta"><strong>End:</strong> ${formatDateTime(session.end_time)}</p>

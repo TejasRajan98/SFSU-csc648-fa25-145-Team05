@@ -274,7 +274,7 @@ function populateSessions(sessions) {
 
   sessionsGrid.innerHTML = sessions.map(session => {
     const isCompleted = session.status === 'over';
-    const primaryBtnText = isCompleted ? 'View Summary' : 'Manage Session';
+    const primaryBtnText = 'Remove Session';
     const secondaryBtnText = isCompleted ? 'View Feedback' : 'View Enrollments';
 
     return `
@@ -302,7 +302,7 @@ function populateSessions(sessions) {
         </div>
       </div>
       <div class="session-actions">
-        <button class="btn btn-primary" onclick="manageSession(${session.sessionId})">${primaryBtnText}</button>
+        <button class="btn btn-primary" onclick="removeSession(${session.sessionId})">${primaryBtnText}</button>
         <button class="btn btn-secondary" onclick="viewEnrollments(${session.sessionId})">${secondaryBtnText}</button>
       </div>
     </div>
@@ -335,8 +335,34 @@ function editCourse(courseId) {
   console.log('Edit course:', courseId);
 }
 
-function manageSession(sessionId) {
-  console.log('Manage session:', sessionId);
+async function removeSession(sessionId) {
+  const confirmed = await showConfirm(
+    'Are you sure you want to remove this session? This will also remove all enrollments. This action cannot be undone.',
+    'Remove Session'
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${sessionId}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage('Session removed successfully!', false);
+      loadTutorDashboard();
+    } else {
+      showMessage('Failed to remove session: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error removing session:', error);
+    showMessage('Failed to remove session. Please try again.', true);
+  }
 }
 
 function viewEnrollments(sessionId) {

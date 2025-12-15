@@ -112,6 +112,7 @@ exports.getTutorSessions = async (req, res) => {
       `
       SELECT
         sess.session_id,
+        sess.title,
         sess.session_type,
         sess.start_time,
         sess.end_time,
@@ -130,6 +131,7 @@ exports.getTutorSessions = async (req, res) => {
         AND sess.start_time >= NOW()
       GROUP BY
         sess.session_id,
+        sess.title,
         sess.session_type,
         sess.start_time,
         sess.end_time,
@@ -142,6 +144,7 @@ exports.getTutorSessions = async (req, res) => {
 
     const sessions = rows.map(row => ({
       session_id: row.session_id,
+      title: row.title || 'Tutoring Session',
       session_type: row.session_type,
       start_time: row.start_time,
       end_time: row.end_time,
