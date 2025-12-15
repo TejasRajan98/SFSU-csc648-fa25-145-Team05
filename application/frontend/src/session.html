@@ -475,9 +475,21 @@
     .modal-status.error {
       color: #dc2626;
     }
-  </style>
+    .demo-banner {
+            background-color: #06402B; /* Dark Green */
+            color: white;
+            text-align: center;
+            padding: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+    </style>
 </head>
 <body>
+    <div class="demo-banner">
+        SFSU Software Engineering Project CSC 648-848, Fall 2025. For Demonstration Only
+    </div>
   <nav>
     <div class="nav-container">
       <div class="nav-left">
@@ -529,6 +541,7 @@
         <h1 class="session-title" id="sessionTitle"></h1>
         <p class="session-subtitle" id="sessionSubtitle"></p>
         <span class="status-badge" id="statusBadge"></span>
+        <div class="session-courses" id="sessionCourses" style="margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem;"></div>
       </div>
 
       <div class="session-grid">
@@ -816,24 +829,26 @@
 
     /**
      * Configures the "Back" link based on the "source" query parameter.
-     * This lets us return to search, calendar, or dashboard with a proper label.
+     * This lets us return to search, calendar, dashboard, or tutor profile with a proper label.
      */
     function setupBackButton() {
       const params = new URLSearchParams(window.location.search);
       const source = params.get("source");
       const returnParams = params.get("returnParams");
+      const tutorId = params.get("tutorId");
       const backButton = document.getElementById("backButton");
 
       const sourceConfig = {
         search: { text: "← Back to Search", url: "search.html" },
         calendar: { text: "← Back to Calendar", url: "calendar.html" },
-        dashboard: { text: "← Back to Dashboard", url: "studentDashboard.html" }
+        dashboard: { text: "← Back to Dashboard", url: "studentDashboard.html" },
+        tutor: { text: "← Back to Tutor Profile", url: `tutorProfile.html?id=${tutorId}` }
       };
 
       const config =
         sourceConfig[source] || {
-          text: "← Back to Calendar",
-          url: "calendar.html"
+          text: "← Back",
+          url: "search.html"
         };
 
       let finalUrl = config.url;
@@ -895,6 +910,19 @@
       document.getElementById("sessionTitle").textContent = session.subject;
       document.getElementById("sessionSubtitle").textContent = `with ${session.tutor}`;
       document.getElementById("statusBadge").textContent = session.status;
+
+      // Display courses (from session-specific courses, not all tutor courses)
+      const coursesContainer = document.getElementById("sessionCourses");
+      if (session.courses && session.courses.length > 0) {
+        // Backend returns courses as an array from session_courses join
+        const coursesList = Array.isArray(session.courses)
+          ? session.courses
+          : session.courses.split(', ').filter(c => c.trim());
+
+        coursesContainer.innerHTML = coursesList.map(course =>
+          `<span style="background: #e5e7eb; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; color: #333;">${course.trim()}</span>`
+        ).join('');
+      }
 
       // Details
       document.getElementById("sessionDate").textContent = formatDate(session.date);
@@ -964,14 +992,73 @@
           }
           return response.json();
         })
-        .then((session) => {
-          currentSession = session;
-          displaySession(session);
+        .then((result) => {
+          // Extract data from the response
+          const sessionData = result.success ? result.data : result;
+          currentSession = sessionData;
+          displaySession(sessionData);
+          // Check request status after displaying session
+          checkRequestStatus(sessionId);
         })
         .catch((error) => {
           console.error("Error loading session:", error);
           showError(error.message || "Failed to load session details.");
         });
+    }
+
+    /**
+     * Check if the current user has already requested or is enrolled in this session
+     */
+    function checkRequestStatus(sessionId) {
+      fetch(`/api/sessions/${sessionId}/request-status`, {
+        credentials: 'include'
+      })
+        .then(response => response.json())
+        .then(result => {
+          if (result.success) {
+            updateBookButton(result.status);
+          }
+        })
+        .catch(error => {
+          console.error('Error checking request status:', error);
+        });
+    }
+
+    /**
+     * Update the book button based on request status
+     */
+    function updateBookButton(status) {
+      const bookButton = document.getElementById('bookButton');
+      if (!bookButton) return;
+
+      switch (status) {
+        case 'pending':
+          bookButton.textContent = 'Request Pending';
+          bookButton.disabled = true;
+          bookButton.style.background = '#f59e0b';
+          bookButton.style.cursor = 'not-allowed';
+          break;
+        case 'accepted':
+        case 'enrolled':
+          bookButton.textContent = 'Already Enrolled';
+          bookButton.disabled = true;
+          bookButton.style.background = '#10b981';
+          bookButton.style.cursor = 'not-allowed';
+          break;
+        case 'denied':
+          // Denied students can request again
+          bookButton.textContent = 'Request to Join Session';
+          bookButton.disabled = false;
+          bookButton.style.background = '#2f4ba5';
+          bookButton.style.cursor = 'pointer';
+          break;
+        default:
+          // No existing request
+          bookButton.textContent = 'Request to Join Session';
+          bookButton.disabled = false;
+          bookButton.style.background = '#2f4ba5';
+          bookButton.style.cursor = 'pointer';
+      }
     }
 
     /**

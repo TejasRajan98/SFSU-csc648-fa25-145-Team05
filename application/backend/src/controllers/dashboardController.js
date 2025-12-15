@@ -48,6 +48,7 @@ const getStudentDashboard = async (req, res) => {
       `SELECT
         c.course_id,
         c.course_title,
+        c.course_number,
         c.credits,
         d.code AS department_code,
         sc.status,
@@ -102,8 +103,8 @@ const getStudentDashboard = async (req, res) => {
           profileFileId: student.profile_file_id
         },
         courses: courses.map(c => {
-          // Extract course number from title if present, otherwise use the department code alone
-          const courseNumber = c.course_title.match(/(\d+)/)?.[1] || '';
+          // Use course_number from database, fallback to extracting from title
+          const courseNumber = c.course_number || c.course_title.match(/(\d+)/)?.[1] || '';
           const code = courseNumber ? `${c.department_code} ${courseNumber}` : c.department_code;
 
           return {
@@ -183,6 +184,7 @@ const getTutorDashboard = async (req, res) => {
       `SELECT
         c.course_id,
         c.course_title,
+        c.course_number,
         c.credits,
         d.code AS department_code
       FROM tutor_courses tc
@@ -197,6 +199,7 @@ const getTutorDashboard = async (req, res) => {
     const [sessions] = await pool.query(
       `SELECT
         s.session_id,
+        s.title,
         s.start_time,
         s.end_time,
         s.session_type,
@@ -206,8 +209,8 @@ const getTutorDashboard = async (req, res) => {
         s.created_at,
         COUNT(DISTINCT sa.user_id) AS enrolled_count,
         GROUP_CONCAT(
-          DISTINCT CONCAT(d.code, ' ', c.course_title)
-          ORDER BY d.code, c.course_title
+          DISTINCT CONCAT(d.code, ' ', c.course_number)
+          ORDER BY d.code, c.course_number
           SEPARATOR ', '
         ) AS course_names,
         GROUP_CONCAT(
@@ -267,8 +270,8 @@ const getTutorDashboard = async (req, res) => {
           memberSince: tutor.created_at
         },
         courses: courses.map(c => {
-          // Extract course number from title if present, otherwise use the department code alone
-          const courseNumber = c.course_title.match(/(\d+)/)?.[1] || '';
+          // Use course_number from database, fallback to extracting from title
+          const courseNumber = c.course_number || c.course_title.match(/(\d+)/)?.[1] || '';
           const code = courseNumber ? `${c.department_code} ${courseNumber}` : c.department_code;
 
           return {
@@ -280,6 +283,7 @@ const getTutorDashboard = async (req, res) => {
         }),
         sessions: sessions.map(s => ({
           sessionId: s.session_id,
+          title: s.title,
           startTime: s.start_time,
           endTime: s.end_time,
           sessionType: s.session_type,
@@ -304,7 +308,375 @@ const getTutorDashboard = async (req, res) => {
   }
 };
 
+
+/**
+ * Add a course to student's enrolled courses
+ */
+const addStudentCourse = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    const { title, code, credits, instructor, schedule, termLabel, status } = req.body;
+
+    // Validate required fields
+    if (!title || !code) {
+      return res.status(400).json({
+        success: false,
+        message: 'Course title and code are required'
+      });
+    }
+
+    // Verify user is a student
+    const [studentCheck] = await pool.query(
+      'SELECT user_id FROM users WHERE user_id = ? AND role = "Student"',
+      [userId]
+    );
+
+    if (studentCheck.length === 0) {
+      return res.status(403).json({
+        success: false,
+        message: 'User is not a student'
+      });
+    }
+
+    // Parse department code (e.g., "CSC 415" -> "CSC")
+    const departmentCode = code.split(' ')[0].toUpperCase();
+    const courseNumber = code.split(' ')[1] || '000';
+
+    // Map department codes to full names
+    const departmentNames = {
+      'CSC': 'Computer Science',
+      'MATH': 'Mathematics',
+      'PHYS': 'Physics',
+      'CHEM': 'Chemistry',
+      'BIOL': 'Biology',
+      'ENG': 'Engineering',
+      'ECON': 'Economics',
+      'PSY': 'Psychology',
+      'HIST': 'History',
+      'ENGL': 'English',
+      'ART': 'Art',
+      'MUS': 'Music',
+      'BUS': 'Business',
+      'ACCT': 'Accounting',
+      'FIN': 'Finance',
+      'MGMT': 'Management',
+      'MKTG': 'Marketing'
+    };
+
+    const departmentName = departmentNames[departmentCode] || departmentCode;
+
+    // Get or create department
+    let [departments] = await pool.query(
+      'SELECT department_id FROM departments WHERE code = ?',
+      [departmentCode]
+    );
+
+    let departmentId;
+    if (departments.length === 0) {
+      const [result] = await pool.query(
+        'INSERT INTO departments (code, name) VALUES (?, ?)',
+        [departmentCode, departmentName]
+      );
+      departmentId = result.insertId;
+    } else {
+      departmentId = departments[0].department_id;
+    }
+
+    // Check if course already exists (by department_id AND course_number - this is the unique constraint)
+    let [courses] = await pool.query(
+      'SELECT course_id FROM courses WHERE department_id = ? AND course_number = ?',
+      [departmentId, courseNumber]
+    );
+
+    let courseId;
+    if (courses.length === 0) {
+      // Create new course with credits
+      const [result] = await pool.query(
+        'INSERT INTO courses (department_id, course_number, course_title, credits) VALUES (?, ?, ?, ?)',
+        [departmentId, courseNumber, title, credits || null]
+      );
+      courseId = result.insertId;
+    } else {
+      courseId = courses[0].course_id;
+      // Update credits if provided and course exists
+      if (credits) {
+        await pool.query(
+          'UPDATE courses SET credits = ? WHERE course_id = ? AND (credits IS NULL OR credits = 0)',
+          [credits, courseId]
+        );
+      }
+    }
+
+    // Check if student already enrolled in this course
+    const [existingEnrollment] = await pool.query(
+      'SELECT * FROM student_courses WHERE student_user_id = ? AND course_id = ?',
+      [userId, courseId]
+    );
+
+    if (existingEnrollment.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'You are already enrolled in this course'
+      });
+    }
+
+    // Add course to student's courses
+    await pool.query(
+      `INSERT INTO student_courses 
+       (student_user_id, course_id, status, term_label, instructor_name, schedule_text) 
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [userId, courseId, status || 'current', termLabel || null, instructor || null, schedule || null]
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: 'Course added successfully',
+      data: {
+        courseId,
+        title,
+        code
+      }
+    });
+
+  } catch (error) {
+    console.error('Error adding student course:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to add course'
+    });
+  }
+};
+
+/**
+ * Remove a course from student's enrolled courses
+ */
+const removeStudentCourse = async (req, res) => {
+  const userId = req.session?.userId;
+  const { courseId } = req.params;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    // Delete the enrollment
+    const [result] = await pool.query(
+      'DELETE FROM student_courses WHERE student_user_id = ? AND course_id = ?',
+      [userId, courseId]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found in your enrollment'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Course removed successfully'
+    });
+
+  } catch (error) {
+    console.error('Error removing student course:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to remove course'
+    });
+  }
+};
+
+/**
+ * Update student profile
+ */
+const updateStudentProfile = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    const { firstName, lastName, major, gpa, graduationDate, bio } = req.body;
+
+    // Validate required fields
+    if (!firstName || !lastName) {
+      return res.status(400).json({
+        success: false,
+        message: 'First name and last name are required'
+      });
+    }
+
+    // Validate GPA if provided
+    if (gpa !== null && gpa !== undefined && (gpa < 0 || gpa > 4)) {
+      return res.status(400).json({
+        success: false,
+        message: 'GPA must be between 0.00 and 4.00'
+      });
+    }
+
+    // Validate bio length
+    if (bio && bio.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Bio must be 1000 characters or less'
+      });
+    }
+
+    // Update user's basic info
+    await pool.query(
+      'UPDATE users SET first_name = ?, last_name = ? WHERE user_id = ?',
+      [firstName, lastName, userId]
+    );
+
+    // Update or create student profile
+    const [existingProfile] = await pool.query(
+      'SELECT user_id FROM student_profiles WHERE user_id = ?',
+      [userId]
+    );
+
+    if (existingProfile.length > 0) {
+      // Update existing profile
+      await pool.query(
+        `UPDATE student_profiles 
+         SET major = ?, gpa = ?, expected_graduation_date = ?, bio = ?
+         WHERE user_id = ?`,
+        [major || null, gpa || null, graduationDate || null, bio || null, userId]
+      );
+    } else {
+      // Create new profile
+      await pool.query(
+        `INSERT INTO student_profiles (user_id, major, gpa, expected_graduation_date, bio)
+         VALUES (?, ?, ?, ?, ?)`,
+        [userId, major || null, gpa || null, graduationDate || null, bio || null]
+      );
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully'
+    });
+
+  } catch (error) {
+    console.error('Error updating student profile:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update profile'
+    });
+  }
+};
+
+/**
+ * Update tutor profile
+ */
+const updateTutorProfile = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    const { firstName, lastName, yearsExperience, description, bio } = req.body;
+
+    // Validate required fields
+    if (!firstName || !lastName) {
+      return res.status(400).json({
+        success: false,
+        message: 'First name and last name are required'
+      });
+    }
+
+    // Validate years of experience if provided
+    if (yearsExperience !== null && yearsExperience !== undefined) {
+      const years = parseInt(yearsExperience);
+      if (isNaN(years) || years < 0 || years > 50) {
+        return res.status(400).json({
+          success: false,
+          message: 'Years of experience must be between 0 and 50'
+        });
+      }
+    }
+
+    // Validate bio length
+    if (bio && bio.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Bio must be 1000 characters or less'
+      });
+    }
+
+    // Validate description length
+    if (description && description.length > 200) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be 200 characters or less'
+      });
+    }
+
+    // Update user's basic info
+    await pool.query(
+      'UPDATE users SET first_name = ?, last_name = ? WHERE user_id = ?',
+      [firstName, lastName, userId]
+    );
+
+    // Update tutor profile
+    const [existingProfile] = await pool.query(
+      'SELECT user_id FROM tutor_profiles WHERE user_id = ?',
+      [userId]
+    );
+
+    if (existingProfile.length > 0) {
+      // Update existing profile
+      await pool.query(
+        `UPDATE tutor_profiles 
+         SET years_experience = ?, description = ?, bio = ?
+         WHERE user_id = ?`,
+        [yearsExperience || 0, description || null, bio || null, userId]
+      );
+    } else {
+      return res.status(404).json({
+        success: false,
+        message: 'Tutor profile not found'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully'
+    });
+
+  } catch (error) {
+    console.error('Error updating tutor profile:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update profile'
+    });
+  }
+};
+
 module.exports = {
   getStudentDashboard,
-  getTutorDashboard
+  getTutorDashboard,
+  addStudentCourse,
+  removeStudentCourse,
+  updateStudentProfile,
+  updateTutorProfile
 };

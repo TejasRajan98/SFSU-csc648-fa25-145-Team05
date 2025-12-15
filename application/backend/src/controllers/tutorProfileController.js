@@ -3,6 +3,8 @@ const { pool } = require('../config/db');
 
 // GET /api/tutors/:id
 // Returns a single tutor profile in the shape expected by tutorProfile.html
+// GET /api/tutors/:id
+// Returns a single tutor profile in the shape expected by tutorProfile.html
 exports.getTutorProfile = async (req, res) => {
   try {
     const tutorId = parseInt(req.params.id, 10);
@@ -47,6 +49,33 @@ exports.getTutorProfile = async (req, res) => {
 
     const row = rows[0];
 
+    // Fetch tutor's courses
+    const [courseRows] = await pool.execute(
+      `
+      SELECT
+        c.course_id,
+        c.course_title,
+        c.course_number,
+        d.code AS department_code,
+        c.description,
+        c.credits
+      FROM tutor_courses tc
+      INNER JOIN courses c ON tc.course_id = c.course_id
+      INNER JOIN departments d ON c.department_id = d.department_id
+      WHERE tc.tutor_user_id = ?
+      ORDER BY d.code, c.course_number
+      `,
+      [tutorId]
+    );
+
+    const courses = courseRows.map(course => ({
+      course_id: course.course_id,
+      title: course.course_title,
+      code: `${course.department_code} ${course.course_number}`,
+      description: course.description,
+      credits: course.credits
+    }));
+
     const profile = {
       name: row.name,
       rating: Number(row.rating) || 0,
@@ -56,7 +85,8 @@ exports.getTutorProfile = async (req, res) => {
       profile_picture: row.profile_picture || null,
       subjects: row.subjects
         ? row.subjects.split(',').map(s => s.trim()).filter(Boolean)
-        : []
+        : [],
+      courses: courses  // Add courses to the response
     };
 
     res.json(profile);
@@ -82,12 +112,14 @@ exports.getTutorSessions = async (req, res) => {
       `
       SELECT
         sess.session_id,
+        sess.title,
         sess.session_type,
         sess.start_time,
         sess.end_time,
         sess.capacity,
         sess.location_details,
-        GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ',') AS subjects
+        GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ',') AS subjects,
+        (SELECT COUNT(*) FROM session_attendees sa WHERE sa.session_id = sess.session_id) AS enrolled_count
       FROM sessions sess
       INNER JOIN users u           ON sess.tutor_id = u.user_id
       INNER JOIN tutor_profiles tp ON tp.user_id = u.user_id
@@ -100,6 +132,7 @@ exports.getTutorSessions = async (req, res) => {
         AND sess.start_time >= NOW()
       GROUP BY
         sess.session_id,
+        sess.title,
         sess.session_type,
         sess.start_time,
         sess.end_time,
@@ -112,10 +145,12 @@ exports.getTutorSessions = async (req, res) => {
 
     const sessions = rows.map(row => ({
       session_id: row.session_id,
+      title: row.title || 'Tutoring Session',
       session_type: row.session_type,
       start_time: row.start_time,
       end_time: row.end_time,
       capacity: row.capacity,
+      enrolled_count: Number(row.enrolled_count) || 0,
       location_details: row.location_details,
       subjects: row.subjects
         ? row.subjects.split(',').map(s => s.trim()).filter(Boolean)
