@@ -118,7 +118,8 @@ exports.getTutorSessions = async (req, res) => {
         sess.end_time,
         sess.capacity,
         sess.location_details,
-        GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ',') AS subjects
+        GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ',') AS subjects,
+        (SELECT COUNT(*) FROM session_attendees sa WHERE sa.session_id = sess.session_id) AS enrolled_count
       FROM sessions sess
       INNER JOIN users u           ON sess.tutor_id = u.user_id
       INNER JOIN tutor_profiles tp ON tp.user_id = u.user_id
@@ -149,6 +150,7 @@ exports.getTutorSessions = async (req, res) => {
       start_time: row.start_time,
       end_time: row.end_time,
       capacity: row.capacity,
+      enrolled_count: Number(row.enrolled_count) || 0,
       location_details: row.location_details,
       subjects: row.subjects
         ? row.subjects.split(',').map(s => s.trim()).filter(Boolean)
