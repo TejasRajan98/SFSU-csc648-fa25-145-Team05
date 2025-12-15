@@ -44,6 +44,12 @@ router.get('/api/dashboard/tutor', dashboardController.getTutorDashboard);
 router.post('/api/students/courses', dashboardController.addStudentCourse);
 router.delete('/api/students/courses/:courseId', dashboardController.removeStudentCourse);
 
+// Student profile management
+router.put('/api/students/profile', dashboardController.updateStudentProfile);
+
+// Tutor profile management
+router.put('/api/tutors/profile', dashboardController.updateTutorProfile);
+
 // Tutor application routes
 router.post('/api/tutor/apply', tutorController.applyToBeTutor);
 router.get('/api/tutor/application-status', tutorController.getApplicationStatus);

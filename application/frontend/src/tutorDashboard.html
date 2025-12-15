@@ -764,9 +764,22 @@
             gap: 1rem;
             justify-content: flex-end;
         }
+        
+        .demo-banner {
+            background-color: #06402B; /* Dark Green */
+            color: white;
+            text-align: center;
+            padding: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
     </style>
 </head>
 <body>
+    <div class="demo-banner">
+        SFSU Software Engineering Project CSC 648-848, Fall 2025. For Demonstration Only
+    </div>
     <div class="message-container">
         <div id="error-message" class="error-message"></div>
         <div id="success-message" class="success-message"></div>
@@ -837,7 +850,7 @@
         <div class="profile-header">
             <div class="profile-image-container">
                 <img src="public/edugator_logo_egg.png" alt="Tutor Profile" class="profile-image">
-                <button class="edit-profile-btn">Edit Profile</button>
+                <button class="edit-profile-btn" onclick="openEditProfileModal()">Edit Profile</button>
             </div>
             <div class="profile-info">
                 <div>
@@ -887,8 +900,7 @@
 
         <div class="section-header">
             <h2>Courses I Offer Tutoring For</h2>
-            <!--<a href="#" class="view-all-link">Manage Courses</a>-->
-            <a href="#" class="view-all-link" onclick="openManageCourseModal(); return false;">Manage Courses</a>
+            <a href="#" class="view-all-link" onclick="openManageCourseModal(); return false;">Add Course</a>
         </div>
 
         <div class="courses-grid">
@@ -901,7 +913,6 @@
                 </div>
                 <div class="course-meta">
                     <div><strong>Active Students:</strong> 12</div>
-                    <!--<div><strong>Hourly Rate:</strong> $25/hour</div>-->
                 </div>
                 <div class="course-actions">
                     <button class="btn btn-primary">View Students</button>
@@ -935,7 +946,6 @@
                 </div>
                 <div class="course-meta">
                     <div><strong>Active Students:</strong> 15</div>
-                    <!--<div><strong>Hourly Rate:</strong> $20/hour</div>-->
                 </div>
                 <div class="course-actions">
                     <button class="btn btn-primary">View Students</button>
@@ -952,7 +962,6 @@
                 </div>
                 <div class="course-meta">
                     <div><strong>Active Students:</strong> 7</div>
-                    <!--<div><strong>Hourly Rate:</strong> $25/hour</div>-->
                 </div>
                 <div class="course-actions">
                     <button class="btn btn-primary">View Students</button>
@@ -969,7 +978,6 @@
                 </div>
                 <div class="course-meta">
                     <div><strong>Active Students:</strong> 5</div>
-                    <!--<div><strong>Hourly Rate:</strong> $22/hour</div>-->
                 </div>
                 <div class="course-actions">
                     <button class="btn btn-primary">View Students</button>
@@ -1153,27 +1161,21 @@
             </div>
         </div>
         </div><!-- end dashboardContent -->
+        
     </main>
 
     <script>
-        // Edit Profile Button
-        document.querySelector('.edit-profile-btn').addEventListener('click', function() {
-            console.log('Edit Profile clicked');
-            // add edit profile logic here
-        });
 
         // Course Actions
         document.querySelectorAll('.course-card .btn-primary').forEach(button => {
             button.addEventListener('click', function() {
                 console.log('View Students clicked');
-                // add navigation logic here
             });
         });
 
         document.querySelectorAll('.course-card .btn-secondary').forEach(button => {
             button.addEventListener('click', function() {
                 console.log('Edit Details clicked');
-                // add edit logic here
             });
         });
 
@@ -1186,7 +1188,6 @@
                 } else {
                     console.log('Manage Session clicked');
                 }
-                // add navigation logic here
             });
         });
 
@@ -1198,7 +1199,6 @@
                 } else {
                     console.log('View Enrollments clicked');
                 }
-                // add navigation logic here
             });
         });
 
@@ -1207,34 +1207,9 @@
             link.addEventListener('click', function(e) {
                 e.preventDefault();
                 console.log('View All clicked:', this.textContent);
-                // add navigation logic here
             });
         });
 
-/*
-        // TEST "MANAGE COURSE" javascript
-        function openManageCourseModal() {
-            document.getElementById('manageCourseModal').style.display = 'flex';
-        }
-
-        function closeModal() {
-            document.getElementById('manageCourseModal').style.display = 'none';
-            document.getElementById('courseForm').reset();
-        }
-
-        function saveCourse() {
-            const courseName = document.getElementById('courseName').value;
-            const courseCode = document.getElementById('courseCode').value;
-            //const hourlyRate = document.getElementById('hourlyRate').value;
-            const description = document.getElementById('courseDescription').value;
-            
-            // TODO: Send to backend API
-            console.log('Saving course:', { courseName, courseCode, description });
-            
-            alert('Course saved! (This will be connected to the backend)');
-            closeModal();
-        }
-        */
     </script>
 
     <script>
@@ -1292,9 +1267,7 @@
     <script src="js/tutorDashboard.js"></script>
 
 
-
-
-    <!-- TEST "MANAGE COURSES" button Modal -->
+    <!-- "ADD COURSE" (formerly "Manage Courses" button Modal -->
     <div id="manageCourseModal" class="modal" style="display: none;">
         <div class="modal-content">
         <div class="modal-header">
@@ -1311,12 +1284,6 @@
                 <label for="courseCode">Course Code</label>
                 <input type="text" id="courseCode" placeholder="e.g., CSC 415" required>
             </div>
-            <!--
-            <div class="form-group">
-                <label for="hourlyRate">Hourly Rate ($)</label>
-                <input type="number" id="hourlyRate" min="0" required>
-            </div>
-            -->
             <div class="form-group">
                 <label for="courseDescription">Description</label>
                 <textarea id="courseDescription" rows="4"></textarea>
@@ -1330,6 +1297,34 @@
         </div>
     </div>
 
+    <!-- Edit Profile Modal -->
+    <div id="editProfileModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Profile</h2>
+                <button class="close-btn" onclick="closeProfileModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="profileForm">
+                    <div class="form-group">
+                        <label for="editFirstName">First Name</label>
+                        <input type="text" id="editFirstName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editLastName">Last Name</label>
+                        <input type="text" id="editLastName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editYearsExperience">Years of Experience</label>
+                        <input type="number" id="editYearsExperience" min="0" max="50" placeholder="e.g., 3">
+                    </div>
+                    <div class="form-group">
+                        <label for="editDescription">Short Description (shown in Search Results)</label>
+                        <input type="text" id="editDescription" placeholder="e.g., Mathematics & Computer Science Tutor" maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="editBio">About Me (shown on your profile)</label>
+                        <textarea id="editBio" rows="6" placeholder="Tell students about your teaching experience, expertise, and approach..." maxlength="1000"></textarea>
     <!-- Create Session Modal -->
     <div id="createSessionModal" class="modal" style="display: none;">
         <div class="modal-content">
@@ -1381,6 +1376,8 @@
                 </form>
             </div>
             <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeProfileModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
                 <button class="btn btn-secondary" onclick="closeSessionModal()">Cancel</button>
                 <button class="btn btn-primary" id="createSessionBtn" onclick="createSession()">Create Session</button>
             </div>

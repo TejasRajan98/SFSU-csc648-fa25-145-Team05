@@ -322,9 +322,21 @@
                 flex-direction: column;
             }
         }
+        .demo-banner {
+            background-color: #06402B; /* Dark Green */
+            color: white;
+            text-align: center;
+            padding: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
     </style>
 </head>
 <body>
+    <div class="demo-banner">
+        SFSU Software Engineering Project CSC 648-848, Fall 2025. For Demonstration Only
+    </div>
     <nav>
         <div class="nav-container">
             <div class="nav-left">
@@ -394,6 +406,7 @@
                     <small>Include any informal tutoring experience (helping classmates, study groups, etc.)</small>
                 </div>
 
+                <!--
                 <div class="form-group">
                     <label for="hourlyRate">
                         Hourly Rate (USD) <span class="required">*</span>
@@ -410,6 +423,7 @@
                     />
                     <small>Set your hourly tutoring rate in dollars</small>
                 </div>
+                -->
 
                 <div class="form-group">
                     <label for="description">
@@ -419,11 +433,11 @@
                         type="text"
                         id="description"
                         name="description"
-                        maxlength="200"
+                        maxlength="100"
                         required
                         placeholder="e.g., Computer Science major specializing in algorithms and data structures"
                     />
-                    <small>A brief headline about your tutoring (max 200 characters)</small>
+                    <small>A brief headline about your tutoring (max 100 characters)</small>
                 </div>
 
                 <div class="form-group">
@@ -565,7 +579,7 @@
 
             const applicationData = {
                 yearsExperience: parseInt(document.getElementById('yearsExperience').value),
-                hourlyRate: parseFloat(document.getElementById('hourlyRate').value),
+                //hourlyRate: parseFloat(document.getElementById('hourlyRate').value),
                 description: document.getElementById('description').value.trim(),
                 bio: document.getElementById('bio').value.trim()
             };

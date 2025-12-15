@@ -154,6 +154,126 @@ async function removeCourse(courseId) {
   }
 }
 
+// Store current profile data
+let currentProfile = null;
+
+// Open edit profile modal
+function openEditProfileModal() {
+    if (!currentProfile) {
+        showMessage('Profile data not loaded yet', true);
+        return;
+    }
+
+    // Populate form with current data
+    document.getElementById('editFirstName').value = currentProfile.firstName || '';
+    document.getElementById('editLastName').value = currentProfile.lastName || '';
+    document.getElementById('editMajor').value = currentProfile.major || '';
+    document.getElementById('editGpa').value = currentProfile.gpa || '';
+    
+    // Format graduation date to MM/YYYY
+    if (currentProfile.expectedGraduation) {
+        const date = new Date(currentProfile.expectedGraduation);
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        document.getElementById('editGraduationDate').value = `${month}/${year}`;
+    } else {
+        document.getElementById('editGraduationDate').value = '';
+    }
+    
+    document.getElementById('editBio').value = currentProfile.bio || '';
+    
+    // Show modal
+    document.getElementById('editProfileModal').style.display = 'flex';
+}
+
+// Close profile modal
+function closeProfileModal() {
+    document.getElementById('editProfileModal').style.display = 'none';
+    const form = document.getElementById('profileForm');
+    if (form) form.reset();
+}
+
+// Save profile changes
+async function saveProfile() {
+    const firstName = document.getElementById('editFirstName').value.trim();
+    const lastName = document.getElementById('editLastName').value.trim();
+    const major = document.getElementById('editMajor').value.trim();
+    const gpa = document.getElementById('editGpa').value;
+    const graduationDateInput = document.getElementById('editGraduationDate').value.trim();
+    const bio = document.getElementById('editBio').value.trim();
+
+    // Validate required fields
+    if (!firstName || !lastName) {
+        showMessage('First name and last name are required', true);
+        return;
+    }
+
+    // Parse MM/YYYY format to date
+    let graduationDate = null;
+    if (graduationDateInput) {
+        const parts = graduationDateInput.split('/');
+        if (parts.length === 2 && parts[0].length === 2 && parts[1].length === 4) {
+            const month = parts[0];
+            const year = parts[1];
+            graduationDate = `${year}-${month}-01`;
+        } else {
+            showMessage('Graduation date must be in MM/YYYY format', true);
+            return;
+        }
+    }
+
+    // Validate GPA if provided
+    if (gpa && (parseFloat(gpa) < 0 || parseFloat(gpa) > 4)) {
+        showMessage('GPA must be between 0.00 and 4.00', true);
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/students/profile`, {
+            method: 'PUT',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                firstName,
+                lastName,
+                major: major || null,
+                gpa: gpa ? parseFloat(gpa) : null,
+                graduationDate: graduationDate,
+                bio: bio || null
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            showMessage('Profile updated successfully!', false);
+            closeProfileModal();
+            loadStudentDashboard();
+        } else {
+            showMessage('Failed to update profile: ' + (result.message || 'Unknown error'), true);
+        }
+    } catch (error) {
+        console.error('Error updating profile:', error);
+        showMessage('Failed to update profile. Please try again.', true);
+    }
+}
+
+// Format graduation date input (MM/YYYY)
+document.addEventListener('DOMContentLoaded', () => {
+    const graduationInput = document.getElementById('editGraduationDate');
+    if (graduationInput) {
+        graduationInput.addEventListener('input', (e) => {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length >= 2) {
+                value = value.slice(0, 2) + '/' + value.slice(2, 6);
+            }
+            e.target.value = value;
+        });
+    }
+});
+
 // Format date for display
 function formatDate(dateString) {
   if (!dateString) return 'Not set';
@@ -198,6 +318,9 @@ async function loadStudentDashboard() {
 // Populate the dashboard with data
 function populateDashboard(data) {
   const { profile, courses, stats } = data;
+
+  // Store profile data for editing
+  currentProfile = profile;
 
   // Store all courses for toggle functionality
   allCourses = courses;
