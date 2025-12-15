@@ -359,7 +359,7 @@ const addStudentCourse = async (req, res) => {
       'BIOL': 'Biology',
       'ENG': 'Engineering',
       'ECON': 'Economics',
-      'PSYC': 'Psychology',
+      'PSY': 'Psychology',
       'HIST': 'History',
       'ENGL': 'English',
       'ART': 'Art',
