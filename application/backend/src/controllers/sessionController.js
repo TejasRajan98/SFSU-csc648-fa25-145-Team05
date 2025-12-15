@@ -233,6 +233,9 @@ const getSessionById = async (req, res) => {
 
 /**
  * Delete a session (only by the tutor who created it)
+ * - Denies all pending join requests and notifies students
+ * - Removes all enrolled students and notifies them of cancellation
+ * - Deletes all related records and the session itself
  */
 const deleteSession = async (req, res) => {
   const userId = req.session?.userId;
@@ -246,9 +249,10 @@ const deleteSession = async (req, res) => {
   }
 
   try {
-    // Verify the session exists and belongs to this tutor
+    // Verify the session exists and belongs to this tutor, get session details
     const [sessions] = await pool.query(
-      'SELECT session_id, tutor_id, status FROM sessions WHERE session_id = ?',
+      `SELECT s.session_id, s.tutor_id, s.title, s.start_time, s.location_details, s.status
+       FROM sessions s WHERE s.session_id = ?`,
       [id]
     );
 
@@ -259,23 +263,138 @@ const deleteSession = async (req, res) => {
       });
     }
 
-    if (sessions[0].tutor_id !== userId) {
+    const session = sessions[0];
+
+    if (session.tutor_id !== userId) {
       return res.status(403).json({
         success: false,
         message: 'You can only delete your own sessions'
       });
     }
 
-    // Delete related records first (session_courses, session_attendees)
+    // Get tutor's name for notification messages
+    const [tutors] = await pool.query(
+      'SELECT first_name, last_name FROM users WHERE user_id = ?',
+      [userId]
+    );
+    const tutorName = tutors.length > 0 ? `${tutors[0].first_name} ${tutors[0].last_name}` : 'The tutor';
+
+    // Format the session date/time for notification messages
+    const sessionDate = new Date(session.start_time);
+    const formattedDate = sessionDate.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+    const formattedTime = sessionDate.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+
+    // 1. Handle pending join requests - deny them and notify students
+    const [pendingRequests] = await pool.query(
+      `SELECT sjr.request_id, sjr.requester_user_id, u.first_name, u.last_name
+       FROM session_join_requests sjr
+       JOIN users u ON sjr.requester_user_id = u.user_id
+       WHERE sjr.session_id = ? AND sjr.status = 'pending'`,
+      [id]
+    );
+
+    for (const request of pendingRequests) {
+      // Update request status to denied
+      await pool.query(
+        `UPDATE session_join_requests SET status = 'denied', responded_at = CURRENT_TIMESTAMP
+         WHERE request_id = ?`,
+        [request.request_id]
+      );
+
+      // Send notification message to student about denied request
+      const messageSubject = `Session Cancelled: ${session.title}`;
+      let messageContent = `Your request to join the session "${session.title}" has been automatically denied because the session has been cancelled.\n\n`;
+      messageContent += `📅 Date: ${formattedDate}\n`;
+      messageContent += `🕐 Time: ${formattedTime}\n`;
+      messageContent += `📍 Location: ${session.location_details || 'TBD'}\n\n`;
+      messageContent += `We apologize for any inconvenience. Feel free to browse other available sessions on the platform.`;
+
+      const [msgResult] = await pool.query(
+        `INSERT INTO messages (sender_id, receiver_id, subject, message_type, message_content)
+         VALUES (?, ?, ?, 'normal', ?)`,
+        [userId, request.requester_user_id, messageSubject, messageContent]
+      );
+
+      const messageId = msgResult.insertId;
+
+      // Insert into user_messages for sender (sent folder)
+      await pool.query(
+        `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'sent', 1)`,
+        [userId, messageId]
+      );
+
+      // Insert into user_messages for receiver (inbox folder)
+      await pool.query(
+        `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'inbox', 0)`,
+        [request.requester_user_id, messageId]
+      );
+    }
+
+    // 2. Handle enrolled students - remove them and notify about cancellation
+    const [enrolledStudents] = await pool.query(
+      `SELECT sa.user_id, u.first_name, u.last_name
+       FROM session_attendees sa
+       JOIN users u ON sa.user_id = u.user_id
+       WHERE sa.session_id = ?`,
+      [id]
+    );
+
+    for (const student of enrolledStudents) {
+      // Send cancellation notification message to enrolled student
+      const messageSubject = `Session Cancelled: ${session.title}`;
+      let messageContent = `We regret to inform you that the session "${session.title}" has been cancelled by ${tutorName}.\n\n`;
+      messageContent += `📅 Date: ${formattedDate}\n`;
+      messageContent += `🕐 Time: ${formattedTime}\n`;
+      messageContent += `📍 Location: ${session.location_details || 'TBD'}\n\n`;
+      messageContent += `We apologize for any inconvenience this may cause. Please feel free to browse other available sessions on the platform.`;
+
+      const [msgResult] = await pool.query(
+        `INSERT INTO messages (sender_id, receiver_id, subject, message_type, message_content)
+         VALUES (?, ?, ?, 'normal', ?)`,
+        [userId, student.user_id, messageSubject, messageContent]
+      );
+
+      const messageId = msgResult.insertId;
+
+      // Insert into user_messages for sender (sent folder)
+      await pool.query(
+        `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'sent', 1)`,
+        [userId, messageId]
+      );
+
+      // Insert into user_messages for receiver (inbox folder)
+      await pool.query(
+        `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'inbox', 0)`,
+        [student.user_id, messageId]
+      );
+    }
+
+    // 3. Delete related records
     await pool.query('DELETE FROM session_courses WHERE session_id = ?', [id]);
     await pool.query('DELETE FROM session_attendees WHERE session_id = ?', [id]);
+    await pool.query('DELETE FROM session_join_requests WHERE session_id = ?', [id]);
 
-    // Delete the session
+    // 4. Delete the session
     await pool.query('DELETE FROM sessions WHERE session_id = ?', [id]);
+
+    const notifiedCount = pendingRequests.length + enrolledStudents.length;
+    let successMessage = 'Session deleted successfully';
+    if (notifiedCount > 0) {
+      successMessage += `. ${notifiedCount} student${notifiedCount !== 1 ? 's have' : ' has'} been notified.`;
+    }
 
     return res.status(200).json({
       success: true,
-      message: 'Session deleted successfully'
+      message: successMessage
     });
 
   } catch (error) {
