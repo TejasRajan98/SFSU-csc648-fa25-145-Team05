@@ -98,6 +98,25 @@ async function saveCourse() {
     }
   }
 
+    // Validate schedule format if provided
+    if (schedule) {
+      const schedulePattern = /^[MTWRFSU]+\s+\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/i;
+      if (!schedulePattern.test(schedule)) {
+        showMessage('Invalid schedule format. Use format like "MWF 10:00-11:00" or "TR 14:00-15:30"', true);
+        return;
+      }
+      
+      // Validate time logic
+      const [, days, startHour, startMin, dash, endHour, endMin] = schedule.match(/([MTWRFSU]+)\s+(\d{1,2}):(\d{2})(\s*-\s*)(\d{1,2}):(\d{2})/i);
+      const startMinutes = parseInt(startHour) * 60 + parseInt(startMin);
+      const endMinutes = parseInt(endHour) * 60 + parseInt(endMin);
+      
+      if (endMinutes <= startMinutes) {
+        showMessage('End time must be after start time', true);
+        return;
+      }
+    }
+
   // Validate required fields
   if (!courseName || !courseCode) {
       showMessage('Please fill in course name and code', true);

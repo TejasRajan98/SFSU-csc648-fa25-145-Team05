@@ -303,13 +303,28 @@
       display: flex;
       gap: 2rem;
       justify-content: center;
-      margin-top: 1.5rem;
+      margin-bottom: 1.1rem;
       font-size: 0.9rem;
     }
     .legend-item {
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      cursor: pointer;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      transition: background 0.2s, opacity 0.2s;
+      user-select: none;
+    }
+    .legend-item:hover {
+      background: #f3f4f6;
+    }
+    .legend-item.inactive {
+      opacity: 0.4;
+      text-decoration: line-through;
+    }
+    .legend-item.inactive:hover {
+      opacity: 0.6;
     }
     .legend-box {
       width: 20px;
@@ -364,6 +379,95 @@
     .toast.error {
       background: #ef4444;
     }
+    /* Responsive Navbar Styles */
+    .menu-toggle {
+        display: none; /* Hide toggle button on desktop */
+        background: none;
+        border: none;
+        color: white;
+        font-size: 1.5rem;
+        cursor: pointer;
+        z-index: 1001; /* Ensure it's above the menu when open */
+        padding: 0;
+        width: 30px; /* Define button size */
+        height: 25px;
+        position: relative; /* For absolute positioning of bars */
+    }
+
+    /* Style for the hamburger bars */
+    .menu-toggle span {
+        display: block;
+        width: 30px;
+        height: 3px;
+        margin: 5px 0;
+        background-color: white;
+        transition: all 0.4s ease-in-out;
+        border-radius: 2px;
+    }
+
+    /* Transformation for the 'X' shape when menu is active */
+    .menu-toggle.active .bar1 {
+        transform: translate(0, 8px) rotate(-45deg);
+    }
+
+    .menu-toggle.active .bar2 {
+        opacity: 0;
+    }
+
+    .menu-toggle.active .bar3 {
+        transform: translate(0, -8px) rotate(45deg);
+    }
+
+    @media (max-width: 720px) { 
+        .menu-toggle {
+            display: block; /* Show toggle button on mobile */
+        }
+
+        .nav-menu {
+            display: none; /* Hide menu by default on mobile */
+            flex-direction: column;
+            width: 100%;
+            position: absolute;
+            top: 68px; /* Position right below the nav bar */
+            left: 0;
+            background-color: #333;
+            box-shadow: 0 4px 6px rgba(0,0,0,.1);
+            padding: 1rem 0;
+            gap: 0;
+        }
+
+        .nav-menu.active {
+            display: flex; /* Show menu when active class is present */
+        }
+
+        .nav-item {
+            width: 100%;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 0.75rem 2rem;
+            text-align: left;
+        }
+
+        .dropdown {
+            position: static; /* Change dropdown position for mobile */
+            width: 100%;
+            background-color: #444;
+            box-shadow: none;
+            border-radius: 0;
+            /* Ensure dropdown only shows with JS class on mobile */
+            display: none !important; 
+        }
+        
+        .dropdown-active.dropdown {
+            display: block !important;
+        }
+
+        .dropdown-item {
+            padding: 0.75rem 3rem; /* Indent dropdown items */
+        }
+    }
 
     @media (max-width: 768px) {
       .calendar-header {
@@ -414,6 +518,11 @@
         <li class="nav-item nav-auth-in" id="profile-placeholder"><a href="studentDashboard.html" class="nav-link">Profile</a></li>
         <li class="nav-item nav-auth-out"><a href="auth/login.html" class="nav-link">Login</a></li>
       </ul>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu">
+        <span class="bar1"></span>
+        <span class="bar2"></span>
+        <span class="bar3"></span>
+      </button>
     </div>
   </nav>
 
@@ -427,6 +536,25 @@
       </div>
     </div>
 
+    <div class="legend">
+      <div class="legend-item" id="filter-course" data-filter="course" onclick="toggleFilter('course')">
+        <div class="legend-box course"></div>
+        <span>My Courses</span>
+      </div>
+      <div class="legend-item" id="filter-open" data-filter="open" onclick="toggleFilter('open')">
+        <div class="legend-box open"></div>
+        <span>Open Session (Group)</span>
+      </div>
+      <div class="legend-item" id="filter-one-on-one" data-filter="one_on_one" onclick="toggleFilter('one_on_one')">
+        <div class="legend-box one-on-one"></div>
+        <span>One-on-One Session</span>
+      </div>
+    </div>
+
+    <div style="text-align: center; color: #666; font-size: 0.85rem; margin-bottom: 1rem;">
+      Click any legend item above to show/hide those events
+    </div>
+
     <div class="calendar-grid">
       <div class="weekday-header">
         <div class="weekday">Sunday</div>
@@ -438,21 +566,6 @@
         <div class="weekday">Saturday</div>
       </div>
       <div class="days-grid" id="daysGrid"></div>
-    </div>
-
-    <div class="legend">
-      <div class="legend-item">
-        <div class="legend-box course"></div>
-        <span>My Courses</span>
-      </div>
-      <div class="legend-item">
-        <div class="legend-box open"></div>
-        <span>Open Session (Group)</span>
-      </div>
-      <div class="legend-item">
-        <div class="legend-box one-on-one"></div>
-        <span>One-on-One Session</span>
-      </div>
     </div>
   </main>
 
@@ -485,6 +598,48 @@
     let calendarEvents = [];
     let coursesData = [];
     let sessionsData = [];
+
+    // Filter state - tracks which event types are visible
+    let activeFilters = {
+      course: true,
+      open: true,
+      one_on_one: true
+    };
+
+    // Toggle filter on/off
+    function toggleFilter(filterType) {
+      activeFilters[filterType] = !activeFilters[filterType];
+      
+      // Update visual state of legend item
+      const legendItem = document.getElementById(`filter-${filterType.replace('_', '-')}`);
+      if (activeFilters[filterType]) {
+        legendItem.classList.remove('inactive');
+      } else {
+        legendItem.classList.add('inactive');
+      }
+      
+      // Re-render calendar with new filters
+      renderCalendar();
+    }
+
+    // Check if an event should be displayed based on active filters
+    function isEventVisible(event) {
+      if (event.type === 'course') {
+        return activeFilters.course;
+      } else if (event.type === 'session') {
+        if (event.sessionType === 'one_on_one') {
+          return activeFilters.one_on_one;
+        } else {
+          return activeFilters.open;
+        }
+      }
+      // For demo sessions
+      if (event.type === 'one_on_one') {
+        return activeFilters.one_on_one;
+      } else {
+        return activeFilters.open;
+      }
+    }
 
     // Fetch calendar data based on user role
     async function fetchCalendarData() {
@@ -613,14 +768,18 @@
       const dayOfWeek = date.getDay();
 
       return calendarEvents.filter(event => {
+        // First check if event matches the date
+        let matchesDate = false;
         if (event.type === 'course') {
           // Recurring course event
-          return event.dayOfWeek === dayOfWeek;
+          matchesDate = event.dayOfWeek === dayOfWeek;
         } else if (event.type === 'session') {
           // One-time session event
-          return event.date === dateStr;
+          matchesDate = event.date === dateStr;
         }
-        return false;
+        
+        // Then check if event type is currently visible
+        return matchesDate && isEventVisible(event);
       });
     }
 
@@ -735,7 +894,11 @@
       if (calendarEvents.length > 0) {
         return getEventsForDate(dateStr);
       }
-      return DEMO_SESSIONS.filter(session => session.date === dateStr);
+      // Filter demo sessions based on active filters
+      return DEMO_SESSIONS.filter(session => {
+        const matchesDate = session.date === dateStr;
+        return matchesDate && isEventVisible(session);
+      });
     }
 
     function formatTime(time) {
@@ -942,6 +1105,33 @@
 
     // Initialize calendar and fetch data
     fetchCalendarData();
+    // Navbar Toggle JavaScript
+    const menuToggle = document.getElementById('menuToggle');
+    const navMenu = document.getElementById('navMenu');
+    const aboutLink = document.getElementById('aboutLink');
+    const aboutDropdown = document.getElementById('aboutDropdown');
+
+    // Main menu toggle
+    menuToggle.addEventListener('click', () => {
+        // Toggle 'active' class on both the menu and the button
+        navMenu.classList.toggle('active');
+        menuToggle.classList.toggle('active');
+
+        // Ensure the dropdown closes when the main menu is toggled
+        aboutDropdown.classList.remove('dropdown-active'); 
+    });
+
+    // Dropdown toggle for "About" link (on mobile)
+    aboutLink.addEventListener('click', (e) => {
+        // Check if we are on a mobile view (using a simple screen width check or similar logic)
+        if (window.innerWidth <= 720) { 
+            e.preventDefault(); // Prevent the link from navigating immediately
+            aboutDropdown.classList.toggle('dropdown-active');
+        }
+    });
   </script>
+
+  <!-- Auth utility for managing login state and nav bar -->
+  <script src="js/auth.js"></script>
 </body>
 </html>
