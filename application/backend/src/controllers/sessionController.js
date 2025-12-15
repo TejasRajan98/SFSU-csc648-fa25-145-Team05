@@ -634,10 +634,194 @@ const removeStudentFromSession = async (req, res) => {
   }
 };
 
+/**
+ * Get all sessions that the current student is enrolled in
+ */
+const getStudentEnrolledSessions = async (req, res) => {
+  const userId = req.session?.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    const [sessions] = await pool.query(
+      `SELECT
+        s.session_id,
+        s.title,
+        s.start_time,
+        s.end_time,
+        s.session_type,
+        s.capacity,
+        s.location_details,
+        s.status,
+        sa.enrolled_at,
+        CONCAT(u.first_name, ' ', u.last_name) AS tutor_name,
+        u.user_id AS tutor_id,
+        GROUP_CONCAT(DISTINCT CONCAT(d.code, ' ', c.course_number) SEPARATOR ', ') AS course_names,
+        (SELECT COUNT(*) FROM session_attendees sa2 WHERE sa2.session_id = s.session_id) AS enrolled_count
+      FROM session_attendees sa
+      INNER JOIN sessions s ON sa.session_id = s.session_id
+      INNER JOIN users u ON s.tutor_id = u.user_id
+      LEFT JOIN session_courses sc ON s.session_id = sc.session_id
+      LEFT JOIN courses c ON sc.course_id = c.course_id
+      LEFT JOIN departments d ON c.department_id = d.department_id
+      WHERE sa.user_id = ?
+        AND s.end_time >= NOW()
+      GROUP BY s.session_id, s.title, s.start_time, s.end_time, s.session_type,
+               s.capacity, s.location_details, s.status, sa.enrolled_at,
+               u.first_name, u.last_name, u.user_id
+      ORDER BY s.start_time ASC`,
+      [userId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: sessions
+    });
+
+  } catch (error) {
+    console.error('Error fetching enrolled sessions:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch enrolled sessions'
+    });
+  }
+};
+
+/**
+ * Unenroll the current student from a session
+ */
+const unenrollFromSession = async (req, res) => {
+  const userId = req.session?.userId;
+  const { id } = req.params;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    // Get session details for the notification message
+    const [sessions] = await pool.query(
+      `SELECT s.session_id, s.title, s.start_time, s.location_details, s.tutor_id,
+              CONCAT(u.first_name, ' ', u.last_name) AS tutor_name
+       FROM sessions s
+       INNER JOIN users u ON s.tutor_id = u.user_id
+       WHERE s.session_id = ?`,
+      [id]
+    );
+
+    if (sessions.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Session not found'
+      });
+    }
+
+    const session = sessions[0];
+
+    // Check if the student is enrolled in this session
+    const [enrollment] = await pool.query(
+      'SELECT * FROM session_attendees WHERE session_id = ? AND user_id = ?',
+      [id, userId]
+    );
+
+    if (enrollment.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'You are not enrolled in this session'
+      });
+    }
+
+    // Remove the student from session_attendees
+    await pool.query(
+      'DELETE FROM session_attendees WHERE session_id = ? AND user_id = ?',
+      [id, userId]
+    );
+
+    // Update any session_join_requests status
+    await pool.query(
+      `UPDATE session_join_requests
+       SET status = 'denied', responded_at = CURRENT_TIMESTAMP
+       WHERE session_id = ? AND requester_user_id = ? AND status = 'accepted'`,
+      [id, userId]
+    );
+
+    // Get student's name for the notification message
+    const [students] = await pool.query(
+      'SELECT first_name, last_name FROM users WHERE user_id = ?',
+      [userId]
+    );
+    const studentName = students.length > 0 ? `${students[0].first_name} ${students[0].last_name}` : 'A student';
+
+    // Format the session date/time for the message
+    const sessionDate = new Date(session.start_time);
+    const formattedDate = sessionDate.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+    const formattedTime = sessionDate.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+
+    // Send notification message to the tutor
+    const messageSubject = `Student Unenrolled: ${session.title}`;
+    let messageContent = `${studentName} has unenrolled from your session "${session.title}".\n\n`;
+    messageContent += `📅 Date: ${formattedDate}\n`;
+    messageContent += `🕐 Time: ${formattedTime}\n`;
+    messageContent += `📍 Location: ${session.location_details || 'TBD'}\n\n`;
+    messageContent += `A spot is now available in this session.`;
+
+    const [msgResult] = await pool.query(
+      `INSERT INTO messages (sender_id, receiver_id, subject, message_type, message_content)
+       VALUES (?, ?, ?, 'normal', ?)`,
+      [userId, session.tutor_id, messageSubject, messageContent]
+    );
+
+    const messageId = msgResult.insertId;
+
+    // Insert into user_messages for sender (sent folder)
+    await pool.query(
+      `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'sent', 1)`,
+      [userId, messageId]
+    );
+
+    // Insert into user_messages for receiver (inbox folder)
+    await pool.query(
+      `INSERT INTO user_messages (user_id, message_id, folder, is_read) VALUES (?, ?, 'inbox', 0)`,
+      [session.tutor_id, messageId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Successfully unenrolled from the session'
+    });
+
+  } catch (error) {
+    console.error('Error unenrolling from session:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to unenroll from session'
+    });
+  }
+};
+
 module.exports = {
   createSession,
   getSessionById,
   deleteSession,
   getSessionEnrollments,
-  removeStudentFromSession
+  removeStudentFromSession,
+  getStudentEnrolledSessions,
+  unenrollFromSession
 };

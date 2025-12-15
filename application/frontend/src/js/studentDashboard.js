@@ -372,5 +372,134 @@ function findTutor(courseId) {
   window.location.href = `search.html?course=${courseId}`;
 }
 
+// Format date and time for sessions
+function formatSessionDateTime(dateString) {
+  const date = new Date(dateString);
+  return date.toLocaleString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+}
+
+// Get session status badge HTML
+function getSessionStatusBadge(status) {
+  const statusConfig = {
+    scheduled: { label: 'Scheduled', class: 'session-status-scheduled' },
+    active: { label: 'Active', class: 'session-status-active' },
+    over: { label: 'Completed', class: 'session-status-over' }
+  };
+  const config = statusConfig[status] || statusConfig.scheduled;
+  return `<span class="session-status-badge ${config.class}">${config.label}</span>`;
+}
+
+// Load enrolled sessions
+async function loadEnrolledSessions() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/students/enrolled-sessions`, {
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        return; // Not logged in, don't show error
+      }
+      throw new Error('Failed to load enrolled sessions');
+    }
+
+    const result = await response.json();
+    if (result.success) {
+      populateEnrolledSessions(result.data);
+    }
+  } catch (error) {
+    console.error('Error loading enrolled sessions:', error);
+  }
+}
+
+// Populate enrolled sessions grid
+function populateEnrolledSessions(sessions) {
+  const sessionsGrid = document.getElementById('enrolledSessionsGrid');
+  if (!sessionsGrid) return;
+
+  if (!sessions || sessions.length === 0) {
+    sessionsGrid.innerHTML = `
+      <div class="empty-state">
+        <h3>No Enrolled Sessions</h3>
+        <p>You are not currently enrolled in any tutoring sessions.</p>
+      </div>
+    `;
+    return;
+  }
+
+  sessionsGrid.innerHTML = sessions.map(session => `
+    <div class="session-card">
+      <div class="course-header">
+        <div>
+          <h3>${escapeHtml(session.title)}</h3>
+          <span class="session-tutor">with ${escapeHtml(session.tutor_name)}</span>
+        </div>
+      </div>
+      <div class="session-meta">
+        <div><strong>Start:</strong> ${formatSessionDateTime(session.start_time)}</div>
+        <div><strong>End:</strong> ${formatSessionDateTime(session.end_time)}</div>
+        ${session.location_details ? `<div><strong>Location:</strong> ${escapeHtml(session.location_details)}</div>` : ''}
+        <div><strong>Capacity:</strong> ${session.enrolled_count}/${session.capacity} students</div>
+      </div>
+      ${session.course_names ? `
+        <div class="session-courses">
+          ${session.course_names.split(', ').map(course => `<span class="session-course-pill">${escapeHtml(course)}</span>`).join('')}
+        </div>
+      ` : ''}
+      <div class="course-actions">
+        <button class="btn btn-primary" onclick="viewSession(${session.session_id})">View Session</button>
+        <button class="btn btn-danger" onclick="unenrollFromSession(${session.session_id}, '${escapeHtml(session.title).replace(/'/g, "\\'")}')">Unenroll</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// View session page
+function viewSession(sessionId) {
+  window.location.href = `session.html?id=${sessionId}`;
+}
+
+// Unenroll from a session
+async function unenrollFromSession(sessionId, sessionTitle) {
+  const confirmed = await showConfirm(
+    `Are you sure you want to unenroll from "${sessionTitle}"? The tutor will be notified.`,
+    'Unenroll from Session'
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/sessions/${sessionId}/unenroll`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      showMessage('Successfully unenrolled from the session', false);
+      loadEnrolledSessions(); // Refresh the sessions list
+    } else {
+      showMessage('Failed to unenroll: ' + (result.message || 'Unknown error'), true);
+    }
+  } catch (error) {
+    console.error('Error unenrolling from session:', error);
+    showMessage('Failed to unenroll from session. Please try again.', true);
+  }
+}
+
 // Load dashboard when page loads
-document.addEventListener('DOMContentLoaded', loadStudentDashboard);
+document.addEventListener('DOMContentLoaded', () => {
+  loadStudentDashboard();
+  loadEnrolledSessions();
+});

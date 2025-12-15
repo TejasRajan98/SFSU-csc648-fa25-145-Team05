@@ -920,6 +920,18 @@
                 </div>
             </div>
         </div>
+
+        <!-- Enrolled Sessions Section -->
+        <div class="section-header" style="margin-top: 2rem;">
+            <h2>Enrolled Sessions</h2>
+        </div>
+
+        <div id="enrolledSessionsGrid" class="courses-grid">
+            <div class="empty-state">
+                <h3>No Enrolled Sessions</h3>
+                <p>You are not currently enrolled in any tutoring sessions.</p>
+            </div>
+        </div>
         </div><!-- end dashboardContent -->
     </main>
 
@@ -948,6 +960,80 @@
         }
         .view-all-link {
             cursor: pointer;
+        }
+        /* Session card styles */
+        .session-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .session-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+        .session-card h3 {
+            color: #333;
+            margin-bottom: 0.25rem;
+        }
+        .session-tutor {
+            color: #2f4ba5;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+        .session-meta {
+            color: #666;
+            font-size: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .session-courses {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.25rem;
+        }
+        .session-course-pill {
+            display: inline-block;
+            background: #e8eefc;
+            color: #2f4ba5;
+            padding: 0.25rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+        .session-status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+        .session-status-scheduled {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        .session-status-active {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        .session-status-over {
+            background-color: #f3f4f6;
+            color: #4b5563;
         }
     </style>
 
