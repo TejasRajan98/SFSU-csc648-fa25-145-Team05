@@ -544,10 +544,41 @@ async function acceptRequestFromModal(requestId) {
   }
 }
 
-async function denyRequestFromModal(requestId) {
-  // Use showPrompt if available, otherwise simple handling
-  const reason = window.prompt('Optional: Enter a reason for denying this request (or leave blank):');
+// Deny reason modal handling
+let pendingDenyRequestId = null;
 
+function openDenyReasonModal(requestId) {
+  pendingDenyRequestId = requestId;
+  document.getElementById('denyReasonText').value = '';
+  document.getElementById('denyReasonModal').style.display = 'flex';
+  document.getElementById('denyReasonText').focus();
+}
+
+function closeDenyReasonModal() {
+  document.getElementById('denyReasonModal').style.display = 'none';
+  pendingDenyRequestId = null;
+}
+
+// Set up the deny confirmation button when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+  const denyReasonConfirmBtn = document.getElementById('denyReasonConfirm');
+  if (denyReasonConfirmBtn) {
+    denyReasonConfirmBtn.onclick = function() {
+      if (pendingDenyRequestId) {
+        const requestId = pendingDenyRequestId;
+        const reason = document.getElementById('denyReasonText').value.trim();
+        closeDenyReasonModal();
+        executeDenyRequest(requestId, reason);
+      }
+    };
+  }
+});
+
+function denyRequestFromModal(requestId) {
+  openDenyReasonModal(requestId);
+}
+
+async function executeDenyRequest(requestId, reason) {
   try {
     const response = await fetch(`${API_BASE_URL}/api/session-requests/${requestId}/deny`, {
       method: 'POST',
