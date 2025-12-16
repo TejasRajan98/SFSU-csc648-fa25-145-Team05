@@ -15,6 +15,20 @@ const register = async (req, res) => {
     });
   }
 
+  // Trim whitespace from inputs
+  firstName = firstName.trim();
+  lastName = lastName.trim();
+  email = email.trim().toLowerCase(); // Normalize email to lowercase
+  password = password.trim();
+
+  // Validate that fields aren't empty after trimming
+  if (!firstName || !lastName || !email || !password) {
+    return res.status(400).json({
+      success: false,
+      message: 'All required fields must be provided'
+    });
+  }
+
   // Validate SFSU email domain
   const validEmailPattern = /^[A-Za-z0-9._%+-]+@(sfsu\.edu|mail\.sfsu\.edu)$/;
   if (!validEmailPattern.test(email)) {
@@ -24,11 +38,27 @@ const register = async (req, res) => {
     });
   }
 
+  // Validate email length (prevent buffer overflow)
+  if (email.length > 255) {
+    return res.status(400).json({
+      success: false,
+      message: 'Email must be 255 characters or less'
+    });
+  }
+
   // Validate name lengths (prevent buffer overflow)
   if (firstName.length > 100 || lastName.length > 100) {
     return res.status(400).json({
       success: false,
       message: 'First name and last name must be 100 characters or less'
+    });
+  }
+
+  // Validate password is not just whitespace
+  if (password.replace(/\s/g, '').length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'Password cannot be only whitespace'
     });
   }
 

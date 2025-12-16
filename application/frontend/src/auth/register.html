@@ -661,9 +661,21 @@
             // Get form values
             const firstName = document.getElementById('first-name').value.trim();
             const lastName = document.getElementById('last-name').value.trim();
-            const email = document.getElementById('email').value.trim();
+            const email = document.getElementById('email').value.trim().toLowerCase();
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirm-password').value;
+
+            // Check for empty names after trimming
+            if (!firstName || !lastName) {
+                showMessage('error-message', 'First name and last name cannot be empty or only spaces', true);
+                return;
+            }
+
+            // Check for whitespace-only password
+            if (password.replace(/\s/g, '').length === 0) {
+                showMessage('error-message', 'Password cannot be only whitespace', true);
+                return;
+            }
 
             // Optional student profile fields
             const major = document.getElementById('major').value.trim() || null;
